@@ -12,7 +12,7 @@ import java.util.List;
 /** What each swipe-bar gesture does. Stored per gesture; an app is stored as "app:<component>". */
 final class SwipeActions {
     static final String[] GESTURES = {"left", "right", "up", "down", "tap", "hold"};
-    static final String[] GESTURE_NAMES = {"Swipe left", "Swipe right", "Swipe up", "Swipe down", "Tap", "Press and hold"};
+    static final String[] GESTURE_NAMES = {"Flick left", "Flick right", "Flick up", "Flick down", "Tap", "Hold (without dragging)"};
 
     static final String NONE = "none", HOME = "home", NEXT = "next", PREV = "prev",
             VOLUME = "volume", VOL_UP = "vol_up", VOL_DOWN = "vol_down", MUTE = "mute", ALL_APPS = "all_apps";
@@ -31,7 +31,8 @@ final class SwipeActions {
         switch (gesture) {
             case "left": return NEXT;
             case "right": return PREV;
-            case "up": return VOLUME;
+            case "up": return VOL_UP;
+            case "down": return VOL_DOWN;
             case "tap": return HOME;
             default: return NONE;
         }
@@ -66,10 +67,24 @@ final class SwipeActions {
             case HOME: goHome(c); return;
             case NEXT: step(c, 1); return;
             case PREV: step(c, -1); return;
-            case VOLUME: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI); return;
-            case VOL_UP: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI); return;
-            case VOL_DOWN: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); return;
-            case MUTE: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI); return;
+            // FYT/UIS units keep volume in their own sound module (4); Android's volume doesn't reach the amp.
+            // Volume command 0: -1 up, -2 down, -5 mute on/off, -6 show the unit's volume display.
+            case VOLUME:
+                if (!SyuKeys.command(c, 4, 0, new int[]{-6}))
+                    am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI);
+                return;
+            case VOL_UP:
+                if (!SyuKeys.command(c, 4, 0, new int[]{-1}))
+                    am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
+                return;
+            case VOL_DOWN:
+                if (!SyuKeys.command(c, 4, 0, new int[]{-2}))
+                    am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+                return;
+            case MUTE:
+                if (!SyuKeys.command(c, 4, 0, new int[]{-5}))
+                    am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI);
+                return;
             case ALL_APPS:
                 start(c, new Intent(c, AllAppsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "All apps");
                 return;

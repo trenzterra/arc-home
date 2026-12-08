@@ -65,6 +65,15 @@ final class SyuKeys implements SyuBridge.Listener {
         status = ok ? "Listening to the knob" : "Couldn't connect to the head unit service";
     }
 
+    /** Sends a command to the head unit (see SyuBridge.cmd). Returns false if this isn't a FYT/SYU unit. */
+    static boolean command(Context c, int module, int code, int[] ints) {
+        if (!SyuBridge.available(c)) return false;
+        if (instance == null) instance = new SyuKeys(c);
+        instance.refresh(c);
+        instance.bridge.cmd(module, code, ints);
+        return true;
+    }
+
     /** Starts listening even before any screen asks, e.g. right after knob setup changes. */
     static void ensure(Context c) {
         if (!SyuBridge.available(c)) return;

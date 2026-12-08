@@ -358,7 +358,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
 
     private void updateSwipe() {
         boolean on = Prefs.swipeBar(this);
-        swipe.setText("Swipe bar: " + (!on ? "off" : GestureBarService.canShow(this) ? "on" : "needs permission"));
+        swipe.setText("Floating button: " + (!on ? "off" : GestureBarService.canShow(this) ? "on" : "needs permission"));
     }
 
     @Override

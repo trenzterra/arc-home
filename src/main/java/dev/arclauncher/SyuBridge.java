@@ -48,6 +48,7 @@ final class SyuBridge implements ServiceConnection {
     private final List<int[]> wanted = new ArrayList<>(); // {module, code}
     private final List<Object[]> registrations = new ArrayList<>(); // {IBinder module, Callback, Integer code}
     private volatile int generation;
+    private final List<int[][]> pendingCmds = new ArrayList<>(); // {{module, code}, ints}
 
     SyuBridge(Context c, Listener l) {
         ctx = c.getApplicationContext();
@@ -142,6 +143,10 @@ final class SyuBridge implements ServiceConnection {
                     } catch (RemoteException | RuntimeException ignored) {
                     }
                 }
+                synchronized (pendingCmds) {
+                    for (int[][] c : pendingCmds) sendCmd(c[0][0], c[0][1], c[1]);
+                    pendingCmds.clear();
+                }
                 final boolean result = ok;
                 main.post(new Runnable() { public void run() { listener.onSyuConnected(result); } });
             }
@@ -151,6 +156,43 @@ final class SyuBridge implements ServiceConnection {
     @Override
     public void onServiceDisconnected(ComponentName name) {
         toolkit = null;
+    }
+
+    /**
+     * Sends a command to one of the unit's modules, e.g. module 4 (sound), command 0 (volume) with
+     * {-1} up, {-2} down, {-5} mute on/off. Queued until connected.
+     */
+    void cmd(final int module, final int code, final int[] ints) {
+        final Handler w = worker;
+        if (w == null || toolkit == null) {
+            synchronized (pendingCmds) {
+                pendingCmds.add(new int[][]{{module, code}, ints});
+            }
+            return;
+        }
+        w.post(new Runnable() {
+            @Override
+            public void run() {
+                sendCmd(module, code, ints);
+            }
+        });
+    }
+
+    private void sendCmd(int module, int code, int[] ints) {
+        Parcel data = Parcel.obtain();
+        try {
+            IBinder m = getModule(module);
+            if (m == null) return;
+            data.writeInterfaceToken(MODULE);
+            data.writeInt(code);
+            data.writeIntArray(ints);
+            data.writeFloatArray(null);
+            data.writeStringArray(null);
+            m.transact(1, data, null, IBinder.FLAG_ONEWAY);
+        } catch (RemoteException | RuntimeException ignored) {
+        } finally {
+            data.recycle();
+        }
     }
 
     private IBinder getModule(int module) throws RemoteException {

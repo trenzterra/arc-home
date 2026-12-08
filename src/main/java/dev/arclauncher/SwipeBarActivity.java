@@ -38,7 +38,7 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(Ui.text(this, "Swipe bar", 34, Ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        top.addView(Ui.text(this, "Floating button", 34, Ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
         toggle = Ui.button(this, "", accent);
         toggle.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -59,7 +59,7 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
         top.addView(done, dlp);
         root.addView(top);
 
-        TextView sub = Ui.text(this, "A thin bar along the bottom of the screen that stays on top of every app. Choose what each gesture on it does.", 22, Ui.TEXT_DIM, false);
+        TextView sub = Ui.text(this, "A round button that floats on top of every app. Hold it until it grows, then drag it anywhere. Choose what each gesture on it does.", 22, Ui.TEXT_DIM, false);
         sub.setPadding(0, Ui.px(this, 12), 0, Ui.px(this, 16));
         root.addView(sub);
 
