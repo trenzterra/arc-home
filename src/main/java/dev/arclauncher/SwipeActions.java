@@ -38,6 +38,29 @@ final class SwipeActions {
         }
     }
 
+    // ---- look of the floating button ----
+    static final int[] SIZES = {56, 76, 100, 128};
+    static final String[] SIZE_NAMES = {"Small", "Medium", "Large", "Extra large"};
+    static final int[] OPACITIES = {100, 75, 50, 30};
+    static final String[] OPACITY_NAMES = {"Solid", "Slightly see-through", "See-through", "Faint"};
+
+    static int sizeIndex(Context c) {
+        return Math.max(0, Math.min(SIZES.length - 1, sp(c).getInt("bubble_size", 1)));
+    }
+
+    static void setSizeIndex(Context c, int i) {
+        sp(c).edit().putInt("bubble_size", i).apply();
+    }
+
+    /** Default is "See-through" (50%). */
+    static int opacityIndex(Context c) {
+        return Math.max(0, Math.min(OPACITIES.length - 1, sp(c).getInt("bubble_opacity", 2)));
+    }
+
+    static void setOpacityIndex(Context c, int i) {
+        sp(c).edit().putInt("bubble_opacity", i).apply();
+    }
+
     static String get(Context c, String gesture) {
         return sp(c).getString(gesture, defaultFor(gesture));
     }

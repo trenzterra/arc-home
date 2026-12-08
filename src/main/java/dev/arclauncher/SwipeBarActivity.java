@@ -105,6 +105,12 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
         boolean on = Prefs.swipeBar(this);
         toggle.setText(!on ? "Off: tap to turn on" : GestureBarService.canShow(this) ? "On" : "Needs permission");
         rows.removeAllViews();
+        addChoiceRow("Button size", SwipeActions.SIZE_NAMES[SwipeActions.sizeIndex(this)], new Runnable() {
+            public void run() { pickLook(true); }
+        });
+        addChoiceRow("Transparency", SwipeActions.OPACITY_NAMES[SwipeActions.opacityIndex(this)], new Runnable() {
+            public void run() { pickLook(false); }
+        });
         for (int i = 0; i < SwipeActions.GESTURES.length; i++) {
             final String g = SwipeActions.GESTURES[i];
             LinearLayout r = new LinearLayout(this);
@@ -125,6 +131,46 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
             lp.bottomMargin = Ui.px(this, 10);
             rows.addView(r, lp);
         }
+    }
+
+    private void addChoiceRow(String title, String value, final Runnable onClick) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        int p = Ui.px(this, 14);
+        r.setPadding(Ui.px(this, 24), p, p, p);
+        r.setBackground(Ui.pill(Ui.PANEL, Ui.LINE, Ui.px(this, 1), Ui.px(this, 18)));
+        r.addView(Ui.text(this, title, 28, Ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView b = Ui.button(this, value, accent);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onClick.run();
+            }
+        });
+        r.addView(b);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = Ui.px(this, 10);
+        rows.addView(r, lp);
+    }
+
+    private void pickLook(final boolean size) {
+        dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(size ? "Button size" : "Transparency")
+                .setSingleChoiceItems(size ? SwipeActions.SIZE_NAMES : SwipeActions.OPACITY_NAMES,
+                        size ? SwipeActions.sizeIndex(this) : SwipeActions.opacityIndex(this),
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int which) {
+                                if (size) SwipeActions.setSizeIndex(SwipeBarActivity.this, which);
+                                else SwipeActions.setOpacityIndex(SwipeBarActivity.this, which);
+                                GestureBarService.restart(SwipeBarActivity.this);
+                                render();
+                                d.dismiss();
+                            }
+                        })
+                .create();
+        Knob.attach(dialog);
+        dialog.show();
     }
 
     private void pickAction(final String gesture) {

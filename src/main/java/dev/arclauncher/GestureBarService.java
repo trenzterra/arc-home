@@ -59,7 +59,7 @@ public class GestureBarService extends Service {
         startForeground(1, n);
 
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        int size = Ui.px(this, 76);
+        int size = Ui.px(this, SwipeActions.SIZES[SwipeActions.sizeIndex(this)]);
         lp = new WindowManager.LayoutParams(size, size,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -71,6 +71,7 @@ public class GestureBarService extends Service {
         lp.y = sp.getInt("bubble_y", dm.heightPixels / 2 - size / 2);
         clamp();
         bar = new BubbleView(this);
+        bar.setAlpha(idleAlpha());
         try {
             wm.addView(bar, lp);
         } catch (RuntimeException e) {
@@ -80,6 +81,16 @@ public class GestureBarService extends Service {
     }
 
     private WindowManager.LayoutParams lp;
+
+    private float idleAlpha() {
+        return SwipeActions.OPACITIES[SwipeActions.opacityIndex(this)] / 100f;
+    }
+
+    /** Re-creates the button so a new size or transparency takes effect. */
+    static void restart(Context c) {
+        c.stopService(new Intent(c, GestureBarService.class));
+        sync(c);
+    }
 
     private void clamp() {
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
@@ -168,6 +179,7 @@ public class GestureBarService extends Service {
                     moving = false;
                     dragged = false;
                     setPressed(true);
+                    setAlpha(1f); // solid while your finger is on it
                     invalidate();
                     postDelayed(armMove, 500);
                     return true;
@@ -190,6 +202,7 @@ public class GestureBarService extends Service {
                 case MotionEvent.ACTION_UP: {
                     removeCallbacks(armMove);
                     setPressed(false);
+                    setAlpha(idleAlpha());
                     float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
                     if (moving) {
                         moving = false;
@@ -211,6 +224,7 @@ public class GestureBarService extends Service {
                 }
                 case MotionEvent.ACTION_CANCEL:
                     removeCallbacks(armMove);
+                    setAlpha(idleAlpha());
                     moving = false;
                     setPressed(false);
                     invalidate();
