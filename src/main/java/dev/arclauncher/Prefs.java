@@ -67,4 +67,12 @@ final class Prefs {
         if (name == null || name.trim().isEmpty()) names(c).edit().remove(e.key()).apply();
         else names(c).edit().putString(e.key(), name.trim()).apply();
     }
+
+    static boolean swipeBar(Context c) {
+        return sp(c).getBoolean("swipe_bar", false);
+    }
+
+    static void setSwipeBar(Context c, boolean on) {
+        sp(c).edit().putBoolean("swipe_bar", on).apply();
+    }
 }

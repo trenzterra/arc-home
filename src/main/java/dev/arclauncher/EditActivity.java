@@ -30,6 +30,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
     private int accent;
     private LinearLayout swatches;
     private AlertDialog picker;
+    private TextView swipe;
     private ListView pickerList;
 
     @Override
@@ -64,7 +65,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         // Right: actions.
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
-        right.setPadding(Ui.px(this, 40), Ui.px(this, 60), 0, 0);
+        right.setPadding(Ui.px(this, 40), Ui.px(this, 20), 0, 0);
         TextView add = Ui.button(this, "+  Add apps", accent);
         add.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -90,6 +91,27 @@ public class EditActivity extends Activity implements SyuKeys.Target {
             }
         });
         right.addView(knob, spaced());
+        swipe = Ui.button(this, "", accent);
+        swipe.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean on = !Prefs.swipeBar(EditActivity.this);
+                Prefs.setSwipeBar(EditActivity.this, on);
+                if (on && !GestureBarService.canShow(EditActivity.this)) {
+                    Toast.makeText(EditActivity.this, "Allow Arc Home to display over other apps, then come back", Toast.LENGTH_LONG).show();
+                    try {
+                        startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:" + getPackageName())));
+                    } catch (RuntimeException e) {
+                        Toast.makeText(EditActivity.this, "Couldn't open the permission screen", Toast.LENGTH_LONG).show();
+                    }
+                }
+                GestureBarService.sync(EditActivity.this);
+                updateSwipe();
+            }
+        });
+        right.addView(swipe, spaced());
+        updateSwipe();
 
         TextView accentTitle = Ui.text(this, "Highlight colour", 24, Ui.TEXT_DIM, false);
         accentTitle.setPadding(0, Ui.px(this, 20), 0, Ui.px(this, 12));
@@ -346,9 +368,16 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         return super.dispatchGenericMotionEvent(e);
     }
 
+    private void updateSwipe() {
+        boolean on = Prefs.swipeBar(this);
+        swipe.setText(!on ? "Swipe bar: off" : GestureBarService.canShow(this) ? "Swipe bar: on" : "Swipe bar: needs permission");
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        updateSwipe();
+        GestureBarService.sync(this);
         SyuKeys.attach(this, this);
     }
 

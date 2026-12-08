@@ -188,6 +188,8 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         rebuild(false);
         SyuKeys.attach(this, this);
         CrashLog.showIfAny(this);
+        GestureBarService.position = 0;
+        GestureBarService.sync(this);
     }
 
     @Override

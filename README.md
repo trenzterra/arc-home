@@ -4,7 +4,7 @@ A home screen launcher styled in the spirit of a factory car infotainment system
 one large row of round tiles with the selected tile enlarged and lit. All artwork is drawn in code.
 
 ## Install
-1. Copy `arc-home-0.8.0.apk` to a USB stick, open it on the head unit and allow installs from unknown sources.
+1. Copy `arc-home-0.9.0.apk` to a USB stick, open it on the head unit and allow installs from unknown sources.
 2. Press Home and pick **Arc Home**, then "Always". On some UIS units the default launcher is set in
    Settings > Apps > Default apps > Home app (or in the factory settings menu).
 
@@ -15,6 +15,11 @@ one large row of round tiles with the selected tile enlarged and lit. All artwor
 - **Customise** (bottom right, or hold the background): add apps, reorder with Up/Down, remove, reset to suggestions, change highlight colour.
 - In All apps, hold an app to add it to or remove it from the home row.
 - Knob / steering wheel: left/right (or up/down, Tab, rotary scroll) moves the highlight; Enter/centre opens; hold Enter for the tile menu; Menu opens Customise; Home returns to the first tile.
+
+## Swipe bar
+Customise > **Swipe bar** turns on a thin bar along the bottom of the screen that stays on top of every app
+(needs "Display over other apps"). Swipe left on it to open the next home screen app in order, swipe right to go
+back one (past the first app is home). Tap it or swipe up to go straight home.
 
 ## Commander knob
 Works out of the box on FYT/UIS units with the Mazda CX-5 decoder: the knob reports on unit module 0, code 60

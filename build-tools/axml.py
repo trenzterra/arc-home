@@ -46,6 +46,8 @@ MANIFEST = ("manifest",
     {"versionCode": i(VERSION_CODE), "versionName": s(VERSION_NAME), "package": ("plain", PKG)},
     [
         ("uses-sdk", {"minSdkVersion": i(26), "targetSdkVersion": i(33)}, []),
+        ("uses-permission", {"name": s("android.permission.SYSTEM_ALERT_WINDOW")}, []),
+        ("uses-permission", {"name": s("android.permission.FOREGROUND_SERVICE")}, []),
         ("queries", {}, [("package", {"name": s("com.syu.ms")}, []), ("intent", {}, [
             ("action", {"name": s("android.intent.action.MAIN")}, []),
             ("category", {"name": s("android.intent.category.LAUNCHER")}, []),
@@ -62,6 +64,7 @@ MANIFEST = ("manifest",
             activity("EditActivity", {"label": s("Customise home")}),
             activity("AllAppsActivity", {"label": s("All apps")}),
             activity("KnobSetupActivity", {"label": s("Knob setup")}),
+            ("service", {"name": s(PKG + ".GestureBarService"), "exported": b(False)}, []),
         ]),
     ])
 
