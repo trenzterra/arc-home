@@ -108,7 +108,7 @@ public class KnobSetupActivity extends Activity implements SyuBridge.Listener {
             }
         });
         buttons2.addView(invert, gap());
-        TextView clear = Ui.button(this, "Forget learned keys", accent);
+        TextView clear = Ui.button(this, "Reset to Mazda knob defaults", accent);
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

@@ -4,18 +4,22 @@ A home screen launcher styled in the spirit of a factory car infotainment system
 one large row of round tiles with the selected tile enlarged and lit. All artwork is drawn in code.
 
 ## Install
-1. Copy `arc-home-0.7.0.apk` to a USB stick, open it on the head unit and allow installs from unknown sources.
+1. Copy `arc-home-0.8.0.apk` to a USB stick, open it on the head unit and allow installs from unknown sources.
 2. Press Home and pick **Arc Home**, then "Always". On some UIS units the default launcher is set in
    Settings > Apps > Default apps > Home app (or in the factory settings menu).
 
 ## Use
-- Tap a tile to open the app. The last tile opens **All apps**.
-- Hold a tile for: Move left / Move right / Remove / App info / Customise.
+- The row runs right to left: shortcut 1 is the rightmost tile. The leftmost tile opens **All apps**.
+- Tap a tile to open the app.
+- Hold a tile for: Move left / Move right / Rename / Remove / App info / Customise. Renaming is also in Customise.
 - **Customise** (bottom right, or hold the background): add apps, reorder with Up/Down, remove, reset to suggestions, change highlight colour.
 - In All apps, hold an app to add it to or remove it from the home row.
 - Knob / steering wheel: left/right (or up/down, Tab, rotary scroll) moves the highlight; Enter/centre opens; hold Enter for the tile menu; Menu opens Customise; Home returns to the first tile.
 
 ## Commander knob
+Works out of the box on FYT/UIS units with the Mazda CX-5 decoder: the knob reports on unit module 0, code 60
+(6 = clockwise, moves right; 5 = anticlockwise, moves left; 0 = click). Teaching is only needed for other cars.
+
 Customise > **Commander knob setup** shows every key or knob event the unit passes to apps, live.
 Tap **Start teaching** and follow the prompts (turn clockwise, turn anticlockwise, click); each one is saved.
 

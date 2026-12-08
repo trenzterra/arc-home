@@ -34,7 +34,6 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
     private Backdrop backdrop;
     private HorizontalScrollView scroller;
     private LinearLayout row;
-    private TextView hint;
     private final List<TileView> tiles = new ArrayList<>();
     private int selected = 0;
     private String builtSignature = "";
@@ -86,6 +85,8 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
         row.setClipChildren(false);
+        // The first shortcut sits on the right, nearest the driver; the list runs right to left.
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int pad = Ui.px(this, 16);
         row.setPadding(pad, 0, pad, 0);
         scroller.addView(row, new FrameLayout.LayoutParams(-2, -1));
@@ -164,9 +165,6 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         int p = Ui.px(this, 48);
         bar.setPadding(p, 0, p, Ui.px(this, 18));
 
-        hint = Ui.text(this, "Hold an icon to move or remove it. Hold the background to customise.", 22, Ui.TEXT_DIM, false);
-        bar.addView(hint, new LinearLayout.LayoutParams(0, -2, 1f));
-
         return bar;
     }
 
@@ -205,8 +203,8 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
             return;
         }
         switch (action) {
-            case Knob.NEXT: select(selected + 1, true); break;
-            case Knob.PREV: select(selected - 1, true); break;
+            case Knob.NEXT: select(selected - 1, true); break; // clockwise moves right
+            case Knob.PREV: select(selected + 1, true); break;
             case Knob.FIRST: select(0, true); break;
             case Knob.SELECT: if (!tiles.isEmpty()) open(tiles.get(selected)); break;
             case Knob.MENU: if (tiles.isEmpty()) openEditor(); else showTileMenu(selected); break;
@@ -242,21 +240,18 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
     private void rebuild(boolean force) {
         List<AppEntry> entries = Apps.homeEntries(this);
         StringBuilder sig = new StringBuilder();
-        for (AppEntry e : entries) sig.append(e.key()).append('|').append(e.label).append(';');
+        for (AppEntry e : entries) sig.append(e.key()).append('|').append(Prefs.label(this, e)).append(';');
         if (!force && sig.toString().equals(builtSignature)) return;
         builtSignature = sig.toString();
 
         row.removeAllViews();
         tiles.clear();
         for (AppEntry e : entries) {
-            addTile(new TileView(this, e, e.label, e.icon(getPackageManager()), accent));
+            addTile(new TileView(this, e, Prefs.label(this, e), e.icon(getPackageManager()), accent));
         }
         addTile(new TileView(this, null, "All apps", new GridIcon(), accent));
         if (selected >= tiles.size()) selected = tiles.size() - 1;
         for (int i = 0; i < tiles.size(); i++) tiles.get(i).setSelectedTile(i == selected, false);
-        hint.setText(entries.isEmpty()
-                ? "Tap Customise to add your apps"
-                : "Hold an icon to move or remove it. Hold the background to customise.");
         row.post(new Runnable() {
             @Override
             public void run() {
@@ -332,14 +327,17 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
             final String key = t.entry.key();
             labels.add("Open");
             actions.add(new Runnable() { public void run() { open(t); } });
-            if (index > 0) {
-                labels.add("Move left");
-                actions.add(new Runnable() { public void run() { move(key, -1); } });
-            }
+            // The row runs right to left, so moving left means later in the list.
             if (index < appCount - 1) {
-                labels.add("Move right");
+                labels.add("Move left");
                 actions.add(new Runnable() { public void run() { move(key, +1); } });
             }
+            if (index > 0) {
+                labels.add("Move right");
+                actions.add(new Runnable() { public void run() { move(key, -1); } });
+            }
+            labels.add("Rename");
+            actions.add(new Runnable() { public void run() { rename(t.entry); } });
             labels.add("Remove from home");
             actions.add(new Runnable() { public void run() { remove(key); } });
             labels.add("App info");
@@ -382,6 +380,15 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         rebuild(true);
     }
 
+    private void rename(final AppEntry e) {
+        Rename.show(this, e, new Runnable() {
+            @Override
+            public void run() {
+                rebuild(true);
+            }
+        });
+    }
+
     private void remove(String key) {
         List<String> keys = currentKeys();
         keys.remove(key);
@@ -397,10 +404,10 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         switch (Knob.action(this, e)) {
             case Knob.PREV:
-                if (down && Knob.debounce(Knob.PREV)) select(selected - 1, true);
+                if (down && Knob.debounce(Knob.PREV)) select(selected + 1, true);
                 return true;
             case Knob.NEXT:
-                if (down && Knob.debounce(Knob.NEXT)) select(selected + 1, true);
+                if (down && Knob.debounce(Knob.NEXT)) select(selected - 1, true);
                 return true;
             case Knob.FIRST:
                 if (down) select(0, true);
@@ -433,7 +440,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
     public boolean dispatchGenericMotionEvent(MotionEvent e) {
         int a = Knob.scrollAction(this, e);
         if (a != Knob.NONE && (menu == null || !menu.isShowing())) {
-            select(selected + (a == Knob.NEXT ? 1 : -1), true);
+            select(selected + (a == Knob.NEXT ? -1 : 1), true);
             return true;
         }
         return super.dispatchGenericMotionEvent(e);

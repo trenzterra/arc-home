@@ -45,4 +45,26 @@ final class Prefs {
     static void setAccent(Context c, int color) {
         sp(c).edit().putInt(KEY_ACCENT, color).apply();
     }
+
+    // ---- custom names for home screen icons ----
+
+    private static SharedPreferences names(Context c) {
+        return c.getSharedPreferences("labels", Context.MODE_PRIVATE);
+    }
+
+    /** The name shown for an app: the user's own name if they set one, else the app's name. */
+    static String label(Context c, AppEntry e) {
+        String custom = names(c).getString(e.key(), null);
+        return custom == null || custom.trim().isEmpty() ? e.label : custom;
+    }
+
+    static boolean hasCustomLabel(Context c, AppEntry e) {
+        return names(c).contains(e.key());
+    }
+
+    /** null or blank restores the app's own name. */
+    static void setLabel(Context c, AppEntry e, String name) {
+        if (name == null || name.trim().isEmpty()) names(c).edit().remove(e.key()).apply();
+        else names(c).edit().putString(e.key(), name.trim()).apply();
+    }
 }

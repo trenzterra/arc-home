@@ -57,11 +57,6 @@ final class Knob {
     /** Signals learned from the head unit's own service: "module.code.value" -> action. */
     static Map<String, Integer> learnedSyu(Context c) {
         Map<String, Integer> m = new LinkedHashMap<>();
-        if (!sp(c).getBoolean("syu_v2", false)) {
-            // Signals learned by 0.3 matched press and release alike; they have to be taught again.
-            sp(c).edit().remove(KEY_SYU).putBoolean("syu_v2", true).apply();
-            return m;
-        }
         for (String part : sp(c).getString(KEY_SYU, "").split(";")) {
             String[] kv = part.split("=");
             if (kv.length != 2) continue;
@@ -72,6 +67,18 @@ final class Knob {
             } catch (NumberFormatException ignored) {
             }
         }
+        return m.isEmpty() ? defaultSyu() : m;
+    }
+
+    /**
+     * The Mazda CX-5 commander knob on a FYT/UIS unit reports on module 0, code 60:
+     * 6 = turn clockwise, 5 = turn anticlockwise, 0 = click. Used until the user teaches something else.
+     */
+    static Map<String, Integer> defaultSyu() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        m.put("0.60.6", NEXT);
+        m.put("0.60.5", PREV);
+        m.put("0.60.0", SELECT);
         return m;
     }
 

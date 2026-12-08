@@ -16,8 +16,7 @@ c.textBaseline='middle';c.fillStyle='#8F99A4';c.font=`300 28px ${FONT}`;c.fillTe
 c.textAlign='right';c.font=`300 24px ${FONT}`;const amW=c.measureText(' PM').width;c.fillText(' PM',W-48,72);
 c.fillStyle='#F2F4F7';c.font=`300 56px ${FONT}`;c.fillText('3:30',W-48-amW,66);c.textAlign='left';
 // Bottom bar
-c.fillStyle='#8F99A4';c.font=`300 22px ${FONT}`;c.fillText('Hold an icon to move or remove it',48,666);
-c.font=`500 26px ${FONT}`;const bw=c.measureText('Customise').width+56,bx=W-48-bw,by=634;
+c.font=`500 26px ${FONT}`;const bw=c.measureText('Customise').width+56,bx=W-48-260-36-bw,by=36;
 c.fillStyle='#232932';c.strokeStyle='#2C333C';c.lineWidth=2;c.beginPath();c.roundRect(bx,by,bw,64,32);c.fill();c.stroke();
 c.fillStyle='#F2F4F7';c.textAlign='center';c.fillText('Customise',bx+bw/2,by+33);c.textAlign='left';
 // Icons: original placeholder "app icons" (stand-ins for whatever apps are installed)
@@ -34,8 +33,8 @@ function appIcon(kind,cx,cy,s,alpha){c.save();c.globalAlpha=alpha;const h=s/2;
   c.restore();}
 const mix=(a,b,t)=>{const p=x=>[1,3,5].map(i=>parseInt(x.substr(i,2),16));const A1=p(a),B1=p(b);return `rgb(${A1.map((v,i)=>Math.round(v+(B1[i]-v)*t)).join(',')})`;};
 // Tiles (TileView.java), tile w=200, margin 4, row padding 16
-const tiles=[['maps','Maps'],['music','Music'],['phone','Phone'],['radio','Radio'],['settings','Settings'],['all','All apps']];
-const SEL=1, tileTop=205;
+const tiles=[['all','All apps'],['settings','Settings'],['radio','Radio'],['phone','Phone'],['music','Music'],['maps','Maps']];
+const SEL=5, tileTop=205;
 tiles.forEach(([k,label],i)=>{const sel=i===SEL?1:0;const cx=16+4+i*208+100,cy=tileTop+140,r=75*(1+.24*sel);
   if(sel){const gr=r*1.35;let gg=c.createRadialGradient(cx,cy,0,cx,cy,gr);gg.addColorStop(.62,rgba(A,150));gg.addColorStop(.8,rgba(A,50));gg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gg;c.beginPath();c.arc(cx,cy,gr,0,7);c.fill();}
   let gg=c.createLinearGradient(cx,cy-r,cx,cy+r);gg.addColorStop(0,mix('#2B3139','#353C46',sel));gg.addColorStop(1,'#0D0F13');c.fillStyle=gg;c.beginPath();c.arc(cx,cy,r,0,7);c.fill();

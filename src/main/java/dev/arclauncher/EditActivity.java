@@ -51,7 +51,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         left.addView(Ui.text(this, "Home screen shortcuts", 34, Ui.TEXT, true));
-        TextView sub = Ui.text(this, "Shown left to right in this order", 22, Ui.TEXT_DIM, false);
+        TextView sub = Ui.text(this, "1 is the rightmost icon on the home screen", 22, Ui.TEXT_DIM, false);
         sub.setPadding(0, Ui.px(this, 8), 0, Ui.px(this, 16));
         left.addView(sub);
         ScrollView sv = new ScrollView(this);
@@ -182,7 +182,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         }
     }
 
-    private View rowFor(AppEntry e, final int i) {
+    private View rowFor(final AppEntry e, final int i) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -201,11 +201,20 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         ilp.rightMargin = Ui.px(this, 18);
         r.addView(icon, ilp);
 
-        TextView name = Ui.text(this, e.label, 28, Ui.TEXT, false);
+        TextView name = Ui.text(this, Prefs.label(this, e), 28, Ui.TEXT, false);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         r.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
 
+        r.addView(small("Rename", new Runnable() {
+            public void run() {
+                Rename.show(EditActivity.this, e, new Runnable() {
+                    public void run() {
+                        renderList();
+                    }
+                });
+            }
+        }));
         if (i > 0) r.addView(small("Up", new Runnable() { public void run() { swap(i, i - 1); } }));
         if (i < keys.size() - 1) r.addView(small("Down", new Runnable() { public void run() { swap(i, i + 1); } }));
         r.addView(small("Remove", new Runnable() {
