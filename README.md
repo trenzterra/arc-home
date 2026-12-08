@@ -1,0 +1,37 @@
+# Arc Home: a car launcher for UIS Android head units
+
+A home screen launcher styled in the spirit of a factory car infotainment system: dark, landscape,
+one large row of round tiles with the selected tile enlarged and lit. All artwork is drawn in code.
+
+## Install
+1. Copy `arc-home-0.7.0.apk` to a USB stick, open it on the head unit and allow installs from unknown sources.
+2. Press Home and pick **Arc Home**, then "Always". On some UIS units the default launcher is set in
+   Settings > Apps > Default apps > Home app (or in the factory settings menu).
+
+## Use
+- Tap a tile to open the app. The last tile opens **All apps**.
+- Hold a tile for: Move left / Move right / Remove / App info / Customise.
+- **Customise** (bottom right, or hold the background): add apps, reorder with Up/Down, remove, reset to suggestions, change highlight colour.
+- In All apps, hold an app to add it to or remove it from the home row.
+- Knob / steering wheel: left/right (or up/down, Tab, rotary scroll) moves the highlight; Enter/centre opens; hold Enter for the tile menu; Menu opens Customise; Home returns to the first tile.
+
+## Commander knob
+Customise > **Commander knob setup** shows every key or knob event the unit passes to apps, live.
+Tap **Start teaching** and follow the prompts (turn clockwise, turn anticlockwise, click); each one is saved.
+
+FYT-style UIS units often route the knob and wheel keys to their own system service (com.syu.ms)
+instead of Android key events. If nothing shows up in the live list, tap **Scan head unit service**:
+the launcher listens on that service (keep hands off for 4 s while it filters background chatter),
+then shows anything the knob sends there ("Hide signals shown now" filters unrelated ones), and **Start teaching** learns from it too: do each movement twice so only the stable part of the signal is learned (three times if it arrives on a different channel from the knob), signals that keep firing on their own are hidden automatically, and "Undo last step" reverts a wrong capture.
+If neither shows anything, the knob isn't reaching Android at all (check the unit's CAN/canbus
+settings for the right Mazda decoder and car model).
+
+## Build
+`./build.sh` (JDK 17+, python3, plus android.jar API 33, dalvik-dx 16.0.1 and apksig 2.3.0 in `$TOOLS`).
+Keep `signing/arc-home.p12` so later versions install over the old one. Bump `VERSION_CODE` for each release.
+
+## Signing key
+The release keystore (`signing/arc-home.p12`) isn't in this repository. Builds signed with a different key
+can't install over an existing install; uninstall first or use the original keystore.
+
+![Home screen mockup](docs/preview.png)

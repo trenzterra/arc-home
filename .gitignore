@@ -1,0 +1,7 @@
+# Build output
+out/
+# Signing keys: keep these private and out of git
+signing/
+*.p12
+*.jks
+*.keystore
