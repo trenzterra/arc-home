@@ -158,7 +158,7 @@ public class KnobSetupActivity extends Activity implements SyuBridge.Listener {
         left.addView(scanRow, sclp);
         if (!SyuBridge.available(this)) scan.setVisibility(View.GONE);
 
-        TextView mt = Ui.text(this, "Learned keys", 24, Ui.TEXT_DIM, false);
+        TextView mt = Ui.text(this, "Knob signals", 24, Ui.TEXT_DIM, false);
         mt.setPadding(0, Ui.px(this, 28), 0, Ui.px(this, 8));
         left.addView(mt);
         mapping = Ui.text(this, "", 24, Ui.TEXT, false);
@@ -238,6 +238,10 @@ public class KnobSetupActivity extends Activity implements SyuBridge.Listener {
                     .append("  →  ").append(Knob.NAMES[e.getValue()]).append('\n');
         }
         if (Knob.invertScroll(this)) b.append("Knob scroll events  →  reversed\n");
+        if (SyuBridge.available(this)) {
+            SyuKeys.ensure(this);
+            b.append("\nKnob listener: ").append(SyuKeys.status).append("\nLast knob signal: ").append(SyuKeys.lastSignal).append('\n');
+        }
         mapping.setText(b.length() == 0 ? "None yet. Arrow keys, Enter and knob scroll events work by default." : b.toString().trim());
     }
 
@@ -418,6 +422,26 @@ public class KnobSetupActivity extends Activity implements SyuBridge.Listener {
         pendingKey = -1;
         logLine("UNDONE, back to step " + (step + 1));
         refresh();
+    }
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            if (step < 0 && !scanning) refresh();
+            mapping.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        mapping.postDelayed(tick, 1000);
+    }
+
+    @Override
+    protected void onPause() {
+        mapping.removeCallbacks(tick);
+        super.onPause();
     }
 
     @Override

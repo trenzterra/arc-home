@@ -17,19 +17,14 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Toast;
-
-import java.util.List;
 
 /**
  * A thin bar along the bottom of the screen that stays on top of every app.
- * Swipe left or right on it to step through your home screen apps in order; tap it, or swipe up,
- * to go straight home. Needs the "Display over other apps" permission.
+ * Each gesture (swipe left/right/up/down, tap, hold) runs the action chosen in SwipeBarActivity.
+ * Needs the "Display over other apps" permission.
  */
 public class GestureBarService extends Service {
     private static final String CHANNEL = "swipe_bar";
-    /** Position in the swipe order: 0 = home, 1..n = home screen shortcuts. */
-    static int position = 0;
 
     private WindowManager wm;
     private View bar;
@@ -108,39 +103,10 @@ public class GestureBarService extends Service {
         return b;
     }
 
-    // ---- swiping ----
-
-    private void step(int delta) {
-        List<AppEntry> apps = Apps.homeEntries(this);
-        int next = Math.max(0, Math.min(apps.size(), position + delta));
-        if (next == position) return;
-        position = next;
-        if (next == 0) {
-            goHome();
-        } else {
-            AppEntry e = apps.get(next - 1);
-            Intent i = new Intent(Intent.ACTION_MAIN)
-                    .addCategory(Intent.CATEGORY_LAUNCHER)
-                    .setComponent(e.component)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-            try {
-                startActivity(i);
-                Toast.makeText(this, Prefs.label(this, e), Toast.LENGTH_SHORT).show();
-            } catch (RuntimeException ex) {
-                Toast.makeText(this, "Can't open " + Prefs.label(this, e), Toast.LENGTH_SHORT).show();
-            }
-        }
-    }
-
-    private void goHome() {
-        position = 0;
-        startActivity(new Intent(this, HomeActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
-    }
-
     private final class BarView extends View {
         private final Paint pill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float downX, downY;
+        private long downAt;
 
         BarView(Context c) {
             super(c);
@@ -160,6 +126,7 @@ public class GestureBarService extends Service {
                 case MotionEvent.ACTION_DOWN:
                     downX = e.getRawX();
                     downY = e.getRawY();
+                    downAt = e.getEventTime();
                     pill.setColor(0xFFFFFFFF);
                     invalidate();
                     return true;
@@ -167,12 +134,16 @@ public class GestureBarService extends Service {
                     pill.setColor(0x99FFFFFF);
                     invalidate();
                     float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
-                    float t = Ui.px(getContext(), 60);
+                    float t = Ui.px(getContext(), 60), tv = Ui.px(getContext(), 18);
+                    Context c = getContext();
                     if (Math.abs(dx) > t && Math.abs(dx) > Math.abs(dy)) {
-                        // The home row runs right to left, so swiping left moves on to the next app.
-                        step(dx < 0 ? 1 : -1);
-                    } else if (dy < -t || (Math.abs(dx) < t / 2 && Math.abs(dy) < t / 2)) {
-                        goHome(); // swipe up or tap
+                        SwipeActions.run(c, dx < 0 ? "left" : "right");
+                    } else if (dy < -t) {
+                        SwipeActions.run(c, "up");
+                    } else if (dy > tv && dy > Math.abs(dx)) {
+                        SwipeActions.run(c, "down"); // little room below the bar, so a short drag counts
+                    } else if (Math.abs(dx) < t / 2 && Math.abs(dy) < t / 2) {
+                        SwipeActions.run(c, e.getEventTime() - downAt > 600 ? "hold" : "tap");
                     }
                     return true;
                 case MotionEvent.ACTION_CANCEL:

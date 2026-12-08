@@ -15,6 +15,9 @@ final class SyuKeys implements SyuBridge.Listener {
     private Map<String, Integer> map;
     private Target target;
     private String connectedFor = "";
+    /** Shown in knob setup so problems can be diagnosed. */
+    static String status = "Not started";
+    static String lastSignal = "none yet";
 
     private SyuKeys(Context c) {
         bridge = new SyuBridge(c, this);
@@ -38,14 +41,19 @@ final class SyuKeys implements SyuBridge.Listener {
         if (key.equals(connectedFor)) return;
         bridge.disconnect();
         connectedFor = key;
+        status = "Connecting…";
         if (!map.isEmpty()) bridge.connect(SyuBridge.pairsFor(map.keySet()));
     }
 
     @Override
     public void onSyuUpdate(int module, int code, int[] ints, String[] strings) {
-        if (map == null || target == null) return;
+        if (map == null) return;
+        String time = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
+        lastSignal = module + "/" + code + " " + java.util.Arrays.toString(ints) + " at " + time;
         for (Map.Entry<String, Integer> e : map.entrySet()) {
             if (SyuBridge.matches(e.getKey(), module, code, ints)) {
+                lastSignal += " → " + Knob.NAMES[e.getValue()];
+                if (target == null) return;
                 if (Knob.debounce(e.getValue())) target.onKnobAction(e.getValue());
                 return;
             }
@@ -54,5 +62,13 @@ final class SyuKeys implements SyuBridge.Listener {
 
     @Override
     public void onSyuConnected(boolean ok) {
+        status = ok ? "Listening to the knob" : "Couldn't connect to the head unit service";
+    }
+
+    /** Starts listening even before any screen asks, e.g. right after knob setup changes. */
+    static void ensure(Context c) {
+        if (!SyuBridge.available(c)) return;
+        if (instance == null) instance = new SyuKeys(c);
+        instance.refresh(c);
     }
 }

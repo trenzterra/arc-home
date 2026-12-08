@@ -64,6 +64,7 @@ MANIFEST = ("manifest",
             activity("EditActivity", {"label": s("Customise home")}),
             activity("AllAppsActivity", {"label": s("All apps")}),
             activity("KnobSetupActivity", {"label": s("Knob setup")}),
+            activity("SwipeBarActivity", {"label": s("Swipe bar")}),
             ("service", {"name": s(PKG + ".GestureBarService"), "exported": b(False)}, []),
         ]),
     ])

@@ -1,0 +1,118 @@
+package dev.arclauncher;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.AudioManager;
+import android.widget.Toast;
+
+import java.util.List;
+
+/** What each swipe-bar gesture does. Stored per gesture; an app is stored as "app:<component>". */
+final class SwipeActions {
+    static final String[] GESTURES = {"left", "right", "up", "down", "tap", "hold"};
+    static final String[] GESTURE_NAMES = {"Swipe left", "Swipe right", "Swipe up", "Swipe down", "Tap", "Press and hold"};
+
+    static final String NONE = "none", HOME = "home", NEXT = "next", PREV = "prev",
+            VOLUME = "volume", VOL_UP = "vol_up", VOL_DOWN = "vol_down", MUTE = "mute", ALL_APPS = "all_apps";
+    /** Fixed actions offered in the picker, in order; "Open an app…" is added after these. */
+    static final String[] ACTIONS = {HOME, NEXT, PREV, VOLUME, VOL_UP, VOL_DOWN, MUTE, ALL_APPS, NONE};
+    static final String[] ACTION_NAMES = {"Go home", "Next home screen app", "Previous home screen app",
+            "Show volume controls", "Volume up", "Volume down", "Mute / unmute", "All apps", "Do nothing"};
+
+    private SwipeActions() {}
+
+    private static SharedPreferences sp(Context c) {
+        return c.getSharedPreferences("swipe_bar", Context.MODE_PRIVATE);
+    }
+
+    static String defaultFor(String gesture) {
+        switch (gesture) {
+            case "left": return NEXT;
+            case "right": return PREV;
+            case "up": return VOLUME;
+            case "tap": return HOME;
+            default: return NONE;
+        }
+    }
+
+    static String get(Context c, String gesture) {
+        return sp(c).getString(gesture, defaultFor(gesture));
+    }
+
+    static void set(Context c, String gesture, String action) {
+        sp(c).edit().putString(gesture, action).apply();
+    }
+
+    static String describe(Context c, String action) {
+        if (action.startsWith("app:")) {
+            ComponentName cn = ComponentName.unflattenFromString(action.substring(4));
+            AppEntry e = cn == null ? null : Apps.byKey(c).get(cn.flattenToString());
+            return "Open " + (e != null ? Prefs.label(c, e) : "(app not installed)");
+        }
+        for (int i = 0; i < ACTIONS.length; i++) if (ACTIONS[i].equals(action)) return ACTION_NAMES[i];
+        return "Do nothing";
+    }
+
+    /** Position in the next/previous order: 0 = home, 1..n = home screen shortcuts. */
+    static int position = 0;
+
+    static void run(Context c, String gesture) {
+        String a = get(c, gesture);
+        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        switch (a) {
+            case NONE: return;
+            case HOME: goHome(c); return;
+            case NEXT: step(c, 1); return;
+            case PREV: step(c, -1); return;
+            case VOLUME: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI); return;
+            case VOL_UP: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI); return;
+            case VOL_DOWN: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); return;
+            case MUTE: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI); return;
+            case ALL_APPS:
+                start(c, new Intent(c, AllAppsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "All apps");
+                return;
+            default:
+                if (a.startsWith("app:")) {
+                    ComponentName cn = ComponentName.unflattenFromString(a.substring(4));
+                    if (cn != null) start(c, launchIntent(cn), describe(c, a).replaceFirst("^Open ", ""));
+                }
+        }
+    }
+
+    private static Intent launchIntent(ComponentName cn) {
+        return new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(cn)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+    }
+
+    private static void start(Context c, Intent i, String name) {
+        try {
+            c.startActivity(i);
+        } catch (RuntimeException ex) {
+            Toast.makeText(c, "Can't open " + name, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    static void goHome(Context c) {
+        position = 0;
+        start(c, new Intent(c, HomeActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), "home");
+    }
+
+    private static void step(Context c, int delta) {
+        List<AppEntry> apps = Apps.homeEntries(c);
+        int next = Math.max(0, Math.min(apps.size(), position + delta));
+        if (next == position) return;
+        position = next;
+        if (next == 0) {
+            goHome(c);
+        } else {
+            AppEntry e = apps.get(next - 1);
+            start(c, launchIntent(e.component), Prefs.label(c, e));
+            Toast.makeText(c, Prefs.label(c, e), Toast.LENGTH_SHORT).show();
+        }
+    }
+}

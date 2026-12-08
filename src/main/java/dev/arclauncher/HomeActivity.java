@@ -85,8 +85,6 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
         row.setClipChildren(false);
-        // The first shortcut sits on the right, nearest the driver; the list runs right to left.
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int pad = Ui.px(this, 16);
         row.setPadding(pad, 0, pad, 0);
         scroller.addView(row, new FrameLayout.LayoutParams(-2, -1));
@@ -188,7 +186,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         rebuild(false);
         SyuKeys.attach(this, this);
         CrashLog.showIfAny(this);
-        GestureBarService.position = 0;
+        SwipeActions.position = 0;
         GestureBarService.sync(this);
     }
 
@@ -283,7 +281,9 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         int m = Ui.px(this, 4);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMargins(m, 0, m, 0);
-        row.addView(t, lp);
+        // The first shortcut sits on the right, nearest the driver; the row runs right to left,
+        // so each new tile is added to the left of the ones before it.
+        row.addView(t, 0, lp);
     }
 
     private void select(int index, boolean animate) {

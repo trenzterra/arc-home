@@ -95,19 +95,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         swipe.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                boolean on = !Prefs.swipeBar(EditActivity.this);
-                Prefs.setSwipeBar(EditActivity.this, on);
-                if (on && !GestureBarService.canShow(EditActivity.this)) {
-                    Toast.makeText(EditActivity.this, "Allow Arc Home to display over other apps, then come back", Toast.LENGTH_LONG).show();
-                    try {
-                        startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                android.net.Uri.parse("package:" + getPackageName())));
-                    } catch (RuntimeException e) {
-                        Toast.makeText(EditActivity.this, "Couldn't open the permission screen", Toast.LENGTH_LONG).show();
-                    }
-                }
-                GestureBarService.sync(EditActivity.this);
-                updateSwipe();
+                startActivity(new android.content.Intent(EditActivity.this, SwipeBarActivity.class));
             }
         });
         right.addView(swipe, spaced());
@@ -370,7 +358,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
 
     private void updateSwipe() {
         boolean on = Prefs.swipeBar(this);
-        swipe.setText(!on ? "Swipe bar: off" : GestureBarService.canShow(this) ? "Swipe bar: on" : "Swipe bar: needs permission");
+        swipe.setText("Swipe bar: " + (!on ? "off" : GestureBarService.canShow(this) ? "on" : "needs permission"));
     }
 
     @Override
