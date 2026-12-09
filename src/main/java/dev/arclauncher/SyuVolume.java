@@ -70,7 +70,7 @@ final class SyuVolume {
      */
     static void nudge(Context c, int delta) {
         if (delta == 0) return;
-        app = c.getApplicationContext();
+        app = c;
         if (muted && delta > 0) {
             SyuKeys.command(app, MODULE, C_VOL, new int[]{UNMUTE});
             muted = false;
@@ -88,8 +88,9 @@ final class SyuVolume {
             if (pending == 0 || app == null) return;
             boolean up = pending > 0;
             pending += up ? -1 : 1;
-            SyuKeys.command(app, MODULE, C_VOL, new int[]{up ? UP : DOWN});
-            if (pending != 0) h.postDelayed(this, 50);
+            // Exactly what the - / + buttons do, at the same pace as holding them.
+            SwipeActions.runAction(app, up ? SwipeActions.VOL_UP : SwipeActions.VOL_DOWN);
+            if (pending != 0) h.postDelayed(this, 150);
         }
     };
 }
