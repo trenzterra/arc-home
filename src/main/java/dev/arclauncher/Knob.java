@@ -23,6 +23,7 @@ final class Knob {
     private static final String FILE = "knob";
     private static final String KEY_MAP = "map";
     private static final String KEY_INVERT = "invert_scroll";
+    private static final String KEY_WRAP = "wrap_around";
     private static final String KEY_SYU = "syu_map";
 
     private Knob() {}
@@ -95,12 +96,13 @@ final class Knob {
     private static long lastActionAt;
 
     /**
-     * Some units report one knob click twice (e.g. on two channels). Returns false for a repeat of the
-     * same action within 90 ms so one click moves one step.
+     * Some units report one knob click twice at practically the same moment. Returns false for a repeat
+     * of the same action within 20 ms, which is far shorter than the gap between real clicks even when
+     * the knob is spun fast (90 ms used to swallow quick turns).
      */
     static boolean debounce(int action) {
         long now = android.os.SystemClock.uptimeMillis();
-        boolean repeat = action == lastAction && now - lastActionAt < 90;
+        boolean repeat = action == lastAction && now - lastActionAt < 20;
         lastAction = action;
         lastActionAt = now;
         return !repeat;
@@ -112,6 +114,23 @@ final class Knob {
 
     static void setInvertScroll(Context c, boolean on) {
         sp(c).edit().putBoolean(KEY_INVERT, on).apply();
+    }
+
+    /** Turning past the last item jumps to the first (and the other way round). */
+    static boolean wrap(Context c) {
+        return sp(c).getBoolean(KEY_WRAP, false);
+    }
+
+    static void setWrap(Context c, boolean on) {
+        sp(c).edit().putBoolean(KEY_WRAP, on).apply();
+    }
+
+    /** Next index for a knob step: wraps round if that option is on, otherwise stops at the ends. */
+    static int step(Context c, int index, int delta, int count) {
+        if (count <= 0) return 0;
+        int n = index + delta;
+        if (wrap(c)) return ((n % count) + count) % count;
+        return Math.max(0, Math.min(count - 1, n));
     }
 
     /** Action the user taught for this key, or NONE. */
@@ -217,6 +236,11 @@ final class Knob {
                 n = f != null ? f : firstFocusable(a.getWindow().getDecorView());
             } else {
                 n = f.focusSearch(action == NEXT ? android.view.View.FOCUS_FORWARD : android.view.View.FOCUS_BACKWARD);
+                if ((n == null || n == f) && wrap(a)) {
+                    java.util.ArrayList<android.view.View> all = new java.util.ArrayList<>();
+                    a.getWindow().getDecorView().addFocusables(all, android.view.View.FOCUS_FORWARD, android.view.View.FOCUSABLES_ALL);
+                    if (!all.isEmpty()) n = all.get(action == NEXT ? 0 : all.size() - 1);
+                }
             }
             if (n != null) n.requestFocusFromTouch();
         } else if (action == SELECT && f != null && !f.isInTouchMode()) {
@@ -238,7 +262,7 @@ final class Knob {
         if (lv.isInTouchMode()) lv.requestFocusFromTouch();
         int pos = lv.getSelectedItemPosition();
         if (action == NEXT || action == PREV) {
-            pos = pos < 0 ? 0 : Math.max(0, Math.min(lv.getCount() - 1, pos + (action == NEXT ? 1 : -1)));
+            pos = pos < 0 ? 0 : step(d.getContext(), pos, action == NEXT ? 1 : -1, lv.getCount());
             lv.setSelection(pos);
         } else if (action == SELECT) {
             if (pos < 0) pos = 0;

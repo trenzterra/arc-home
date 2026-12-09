@@ -203,8 +203,8 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
             return;
         }
         switch (action) {
-            case Knob.NEXT: select(selected - 1, true); break; // clockwise moves right
-            case Knob.PREV: select(selected + 1, true); break;
+            case Knob.NEXT: select(Knob.step(this, selected, -1, tiles.size()), true); break; // clockwise moves right
+            case Knob.PREV: select(Knob.step(this, selected, 1, tiles.size()), true); break;
             case Knob.FIRST: select(0, true); break;
             case Knob.SELECT: if (!tiles.isEmpty()) open(tiles.get(selected)); break;
             case Knob.MENU: if (tiles.isEmpty()) openEditor(); else showTileMenu(selected); break;
@@ -406,10 +406,10 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         switch (Knob.action(this, e)) {
             case Knob.PREV:
-                if (down && Knob.debounce(Knob.PREV)) select(selected + 1, true);
+                if (down && Knob.debounce(Knob.PREV)) select(Knob.step(this, selected, 1, tiles.size()), true);
                 return true;
             case Knob.NEXT:
-                if (down && Knob.debounce(Knob.NEXT)) select(selected - 1, true);
+                if (down && Knob.debounce(Knob.NEXT)) select(Knob.step(this, selected, -1, tiles.size()), true);
                 return true;
             case Knob.FIRST:
                 if (down) select(0, true);
@@ -442,7 +442,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
     public boolean dispatchGenericMotionEvent(MotionEvent e) {
         int a = Knob.scrollAction(this, e);
         if (a != Knob.NONE && (menu == null || !menu.isShowing())) {
-            select(selected + (a == Knob.NEXT ? -1 : 1), true);
+            select(Knob.step(this, selected, a == Knob.NEXT ? -1 : 1, tiles.size()), true);
             return true;
         }
         return super.dispatchGenericMotionEvent(e);

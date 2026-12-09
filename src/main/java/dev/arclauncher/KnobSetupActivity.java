@@ -32,7 +32,7 @@ public class KnobSetupActivity extends Activity implements SyuBridge.Listener {
     private int step = -1; // -1 = not teaching
     private int accent;
     private TextView prompt, mapping, log;
-    private TextView teach, skip, invert;
+    private TextView teach, skip, invert, wrapBtn;
     private final Deque<String> lines = new ArrayDeque<>();
     private TextView scan;
     private SyuBridge bridge;
@@ -108,6 +108,14 @@ public class KnobSetupActivity extends Activity implements SyuBridge.Listener {
             }
         });
         buttons2.addView(invert, gap());
+        wrapBtn = Ui.button(this, "", accent);
+        wrapBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Knob.setWrap(KnobSetupActivity.this, !Knob.wrap(KnobSetupActivity.this));
+                refresh();
+            }
+        });
         TextView clear = Ui.button(this, "Reset to Mazda knob defaults", accent);
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -129,6 +137,11 @@ public class KnobSetupActivity extends Activity implements SyuBridge.Listener {
         });
         buttons2.addView(done, gap());
         left.addView(buttons2);
+        LinearLayout buttons3 = new LinearLayout(this);
+        buttons3.setOrientation(LinearLayout.HORIZONTAL);
+        buttons3.setPadding(0, Ui.px(this, 16), 0, 0);
+        buttons3.addView(wrapBtn, gap());
+        left.addView(buttons3);
 
         scan = Ui.button(this, "Scan head unit service", accent);
         scan.setOnClickListener(new View.OnClickListener() {
@@ -223,6 +236,7 @@ public class KnobSetupActivity extends Activity implements SyuBridge.Listener {
         skip.setVisibility(step >= 0 ? View.VISIBLE : View.GONE);
         undoBtn.setVisibility(history.isEmpty() ? View.GONE : View.VISIBLE);
         invert.setText(Knob.invertScroll(this) ? "Knob turning: reversed" : "Knob turning: normal");
+        wrapBtn.setText(Knob.wrap(this) ? "At the end: go round to start" : "At the end: stop");
         if (step >= 0) {
             prompt.setText("Step " + (step + 1) + " of " + STEP_ACTION.length + ": " + STEP_PROMPT[step]);
         } else {

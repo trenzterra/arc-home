@@ -34,7 +34,7 @@ the current one (Settings included); if the service is off it falls back to Andr
 Works out of the box on FYT/UIS units with the Mazda CX-5 decoder: the knob reports on unit module 0, code 60
 (6 = clockwise, moves right; 5 = anticlockwise, moves left; 0 = click). Teaching is only needed for other cars.
 
-Customise > **Commander knob setup** shows every key or knob event the unit passes to apps, live.
+Customise > **Commander knob setup** shows every key or knob event the unit passes to apps, live. The "At the end" button there chooses whether turning past the last item stops or goes round to the start.
 Tap **Start teaching** and follow the prompts (turn clockwise, turn anticlockwise, click); each one is saved.
 
 FYT-style UIS units often route the knob and wheel keys to their own system service (com.syu.ms)
