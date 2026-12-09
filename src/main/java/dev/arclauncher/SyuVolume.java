@@ -3,12 +3,11 @@ package dev.arclauncher;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 
 /**
  * The head unit's own volume (FYT/UIS units keep it in their sound module, 4, not in Android).
  * The unit reports the level on update code 2 and mute on code 3. It can only be stepped up or down,
- * so setting a level steps one at a time, waiting for each new level to be reported.
+ * so the slider sends one step per notch moved.
  */
 final class SyuVolume {
     static final int MODULE = 4, U_LEVEL = 2, U_MUTE = 3, C_VOL = 0;
@@ -27,15 +26,6 @@ final class SyuVolume {
 
     private static final Handler h = new Handler(Looper.getMainLooper());
     private static Context app;
-    private static int target = -1, firstDir, misses;
-    private static long until;
-    private static final Runnable timeout = new Runnable() {
-        @Override
-        public void run() {
-            misses++;
-            pump();
-        }
-    };
 
     private SyuVolume() {}
 
@@ -57,10 +47,6 @@ final class SyuVolume {
         if (code == U_LEVEL) {
             level = ints[0];
             seenMax = Math.max(seenMax, level);
-            if (target >= 0) {
-                h.removeCallbacks(timeout);
-                pump();
-            }
         } else if (code == U_MUTE) {
             muted = ints[0] != 0;
         } else {
@@ -70,7 +56,6 @@ final class SyuVolume {
     }
 
     static void step(Context c, boolean up) {
-        target = -1;
         SyuKeys.command(c, MODULE, C_VOL, new int[]{up ? UP : DOWN});
     }
 
@@ -78,30 +63,32 @@ final class SyuVolume {
         SyuKeys.command(c, MODULE, C_VOL, new int[]{MUTE_SWITCH});
     }
 
-    /** Moves the volume to `n`, one step at a time. A newer call replaces the target. */
-    static void set(Context c, int n) {
-        if (!known()) return;
+    /**
+     * Moves the volume by `delta` steps (from the slider), sent one at a time 50 ms apart. Works even if
+     * the unit never reports its level: the shown level is estimated until the next real report.
+     */
+    static void nudge(Context c, int delta) {
+        if (delta == 0) return;
         app = c.getApplicationContext();
-        int t = Math.max(0, Math.min(max(), n));
-        if (muted && t > 0) SyuKeys.command(app, MODULE, C_VOL, new int[]{UNMUTE});
-        boolean idle = target < 0;
-        target = t;
-        misses = 0;
-        firstDir = 0;
-        until = SystemClock.elapsedRealtime() + 6000;
-        if (idle) pump();
+        if (muted && delta > 0) {
+            SyuKeys.command(app, MODULE, C_VOL, new int[]{UNMUTE});
+            muted = false;
+        }
+        boolean idle = pending == 0;
+        pending += delta;
+        if (level >= 0) level = Math.max(0, Math.min(max(), level + delta));
+        if (idle) h.post(sender);
     }
 
-    private static void pump() {
-        if (target < 0 || app == null) return;
-        int dir = Integer.compare(target, level);
-        if (firstDir == 0) firstDir = dir;
-        // Stop when there, if it overshoots, after 3 steps without a reply, or after 6 s.
-        if (dir == 0 || dir != firstDir || misses >= 3 || SystemClock.elapsedRealtime() > until) {
-            target = -1;
-            return;
+    private static int pending;
+    private static final Runnable sender = new Runnable() {
+        @Override
+        public void run() {
+            if (pending == 0 || app == null) return;
+            boolean up = pending > 0;
+            pending += up ? -1 : 1;
+            SyuKeys.command(app, MODULE, C_VOL, new int[]{up ? UP : DOWN});
+            if (pending != 0) h.postDelayed(this, 50);
         }
-        SyuKeys.command(app, MODULE, C_VOL, new int[]{dir > 0 ? UP : DOWN});
-        h.postDelayed(timeout, 300);
-    }
+    };
 }

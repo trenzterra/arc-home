@@ -119,18 +119,21 @@ public class GestureBarService extends Service {
         vs.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
         vs.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));
         final boolean[] dragging = {false};
+        final int[] lastPos = {SyuVolume.known() ? SyuVolume.level : SyuVolume.max() / 2};
+        vs.setProgress(lastPos[0]);
         final Runnable showLevel = new Runnable() {
             @Override
             public void run() {
+                vs.setMax(SyuVolume.max());
                 if (!SyuVolume.known()) {
                     level.setText("\u2013");
-                    vs.setEnabled(false);
                     return;
                 }
-                vs.setEnabled(true);
-                vs.setMax(SyuVolume.max());
                 level.setText(SyuVolume.muted ? "Muted" : String.valueOf(SyuVolume.level));
-                if (!dragging[0]) vs.setProgress(SyuVolume.level);
+                if (!dragging[0]) {
+                    vs.setProgress(SyuVolume.level);
+                    lastPos[0] = SyuVolume.level;
+                }
             }
         };
         showLevel.run();
@@ -140,13 +143,15 @@ public class GestureBarService extends Service {
                 showLevel.run();
             }
         });
+        // Each notch the slider moves sends one volume step, so it works even before the level is known.
         vs.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(android.widget.SeekBar s, int v, boolean fromUser) {
                 if (!fromUser) return;
                 touchedControls();
-                level.setText(String.valueOf(v));
-                SyuVolume.set(c, v);
+                SyuVolume.nudge(c, v - lastPos[0]);
+                lastPos[0] = v;
+                if (SyuVolume.known()) level.setText(String.valueOf(SyuVolume.level));
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar s) { dragging[0] = true; touchedControls(); }
             @Override public void onStopTrackingTouch(android.widget.SeekBar s) { dragging[0] = false; touchedControls(); }
