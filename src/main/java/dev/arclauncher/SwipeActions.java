@@ -15,10 +15,11 @@ final class SwipeActions {
     static final String[] GESTURE_NAMES = {"Flick left", "Flick right", "Flick up", "Flick down", "Tap", "Hold"};
 
     static final String NONE = "none", HOME = "home", NEXT = "next", PREV = "prev",
-            VOLUME = "volume", VOL_UP = "vol_up", VOL_DOWN = "vol_down", MUTE = "mute", ALL_APPS = "all_apps";
+            VOLUME = "volume", VOL_UP = "vol_up", VOL_DOWN = "vol_down", MUTE = "mute", ALL_APPS = "all_apps",
+            LAST_APP = "last_app", OPEN_APPS = "open_apps";
     /** Fixed actions offered in the picker, in order; "Open an app…" is added after these. */
-    static final String[] ACTIONS = {HOME, NEXT, PREV, VOLUME, VOL_UP, VOL_DOWN, MUTE, ALL_APPS, NONE};
-    static final String[] ACTION_NAMES = {"Go home", "Next home screen app", "Previous home screen app",
+    static final String[] ACTIONS = {HOME, LAST_APP, OPEN_APPS, NEXT, PREV, VOLUME, VOL_UP, VOL_DOWN, MUTE, ALL_APPS, NONE};
+    static final String[] ACTION_NAMES = {"Go home", "Switch to last app", "Show open apps", "Next home screen app", "Previous home screen app",
             "Show volume controls", "Volume up", "Volume down", "Mute / unmute", "All apps", "Do nothing"};
 
     private SwipeActions() {}
@@ -107,6 +108,18 @@ final class SwipeActions {
             case MUTE:
                 if (!SyuKeys.command(c, 4, 0, new int[]{-5}))
                     am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI);
+                return;
+            case LAST_APP:
+                Recents.switchToLast(c);
+                return;
+            case OPEN_APPS:
+                if (!Recents.allowed(c)) {
+                    Recents.askForAccess(c);
+                    return;
+                }
+                start(c, new Intent(c, OpenAppsActivity.class)
+                        .putExtra("from_home", Recents.homeInFront(c))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), "open apps");
                 return;
             case ALL_APPS:
                 start(c, new Intent(c, AllAppsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "All apps");

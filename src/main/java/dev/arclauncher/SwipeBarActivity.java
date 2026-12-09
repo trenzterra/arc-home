@@ -183,8 +183,11 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         if (which < SwipeActions.ACTIONS.length) {
-                            SwipeActions.set(SwipeBarActivity.this, gesture, SwipeActions.ACTIONS[which]);
+                            String a = SwipeActions.ACTIONS[which];
+                            SwipeActions.set(SwipeBarActivity.this, gesture, a);
                             render();
+                            boolean needsUsage = a.equals(SwipeActions.LAST_APP) || a.equals(SwipeActions.OPEN_APPS);
+                            if (needsUsage && !Recents.allowed(SwipeBarActivity.this)) Recents.askForAccess(SwipeBarActivity.this);
                         } else {
                             pickApp(gesture);
                         }
