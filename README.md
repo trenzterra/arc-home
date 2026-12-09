@@ -26,8 +26,9 @@ On FYT/UIS units volume goes through the unit's sound module (com.syu.ms module 
 -1 up, -2 down, -5 mute toggle, -6 show), because Android's own volume doesn't reach the amplifier.
 
 "Show open apps" and "Back" press the system's own Recents/Back through an accessibility service
-(Settings > Accessibility > Arc Home floating button); it reads nothing on screen. "Switch to last app" uses
-Android's usage history ("Usage access" permission) and skips Settings/permission screens.
+(Settings > Accessibility > Arc Home floating button). It only notes which app comes to the front (package name),
+never what's on screen. "Switch to last app" uses that history, so it always goes to the app you were in just before
+the current one (Settings included); if the service is off it falls back to Android's usage history ("Usage access").
 
 ## Commander knob
 Works out of the box on FYT/UIS units with the Mazda CX-5 decoder: the knob reports on unit module 0, code 60

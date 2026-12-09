@@ -186,9 +186,7 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
                             String a = SwipeActions.ACTIONS[which];
                             SwipeActions.set(SwipeBarActivity.this, gesture, a);
                             render();
-                            if (a.equals(SwipeActions.LAST_APP) && !Recents.allowed(SwipeBarActivity.this)) {
-                                Recents.askForAccess(SwipeBarActivity.this);
-                            } else if ((a.equals(SwipeActions.OPEN_APPS) || a.equals(SwipeActions.BACK))
+                            if ((a.equals(SwipeActions.OPEN_APPS) || a.equals(SwipeActions.BACK) || a.equals(SwipeActions.LAST_APP))
                                     && !ArcAccessibility.enabled(SwipeBarActivity.this)) {
                                 ArcAccessibility.askToEnable(SwipeBarActivity.this);
                             }

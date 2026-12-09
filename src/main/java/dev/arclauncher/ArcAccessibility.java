@@ -10,16 +10,26 @@ import android.view.accessibility.AccessibilityEvent;
 import android.widget.Toast;
 
 /**
- * Lets the floating button press the system's own Recents (task view) and Back buttons.
- * Android only allows this through an accessibility service the user switches on.
- * It reads nothing on screen: it asks for no events and only performs those two global actions.
+ * Lets the floating button press the system's own Recents (task view) and Back buttons, and keeps a
+ * short history of which app is in front so "Switch to last app" always means the one you were just in.
+ * Android only allows this through an accessibility service the user switches on. It only looks at
+ * which app's window comes to the front (the package name), never at what's on screen.
  */
 public class ArcAccessibility extends AccessibilityService {
     private static ArcAccessibility instance;
 
+    /** Apps in the order they were last in front, newest first. Arc Home itself stands for "home". */
+    private static final java.util.LinkedList<String> history = new java.util.LinkedList<>();
+
     @Override
     protected void onServiceConnected() {
         instance = this;
+        android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
+        if (info == null) info = new android.accessibilityservice.AccessibilityServiceInfo();
+        info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
+        info.feedbackType = android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_GENERIC;
+        info.notificationTimeout = 100;
+        setServiceInfo(info);
     }
 
     @Override
@@ -30,6 +40,33 @@ public class ArcAccessibility extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event == null || event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        CharSequence pkg = event.getPackageName();
+        if (pkg == null) return;
+        String p = pkg.toString();
+        // Only real apps (and home) count: skip the status bar, keyboard, the unit's volume pop-up, etc.
+        boolean home = p.equals(getPackageName());
+        if (!home && getPackageManager().getLaunchIntentForPackage(p) == null) return;
+        synchronized (history) {
+            history.remove(p);
+            history.addFirst(p);
+            while (history.size() > 20) history.removeLast();
+        }
+    }
+
+    /**
+     * The app you were in before the one in front now (or, from home, the last app you used).
+     * Null if unknown (service off or nothing seen yet).
+     */
+    static String lastApp(Context c) {
+        if (instance == null) return null;
+        String me = c.getPackageName();
+        synchronized (history) {
+            for (int i = 1; i < history.size(); i++) {
+                if (!history.get(i).equals(me)) return history.get(i);
+            }
+        }
+        return null;
     }
 
     @Override
