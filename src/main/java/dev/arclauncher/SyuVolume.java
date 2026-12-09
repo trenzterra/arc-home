@@ -45,6 +45,7 @@ final class SyuVolume {
     static void onUpdate(int code, int[] ints) {
         if (ints == null || ints.length == 0) return;
         if (code == U_LEVEL) {
+            if (ints[0] < 0 || ints[0] > 100) return; // not a volume level
             level = ints[0];
             seenMax = Math.max(seenMax, level);
         } else if (code == U_MUTE) {

@@ -114,25 +114,20 @@ public class GestureBarService extends Service {
         final android.widget.TextView level = Ui.text(c, "", 34, Ui.TEXT, true);
         vhead.addView(level);
         card.addView(vhead);
-        final android.widget.SeekBar vs = new android.widget.SeekBar(c);
+        final ArcSlider vs = new ArcSlider(c, accent);
         vs.setMax(SyuVolume.max());
-        vs.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
-        vs.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));
-        final boolean[] dragging = {false};
-        final int[] lastPos = {SyuVolume.known() ? SyuVolume.level : SyuVolume.max() / 2};
-        vs.setProgress(lastPos[0]);
+        vs.setValue(SyuVolume.known() ? SyuVolume.level : SyuVolume.max() / 2);
+        final int[] moved = {0};
         final Runnable showLevel = new Runnable() {
             @Override
             public void run() {
                 vs.setMax(SyuVolume.max());
-                if (!SyuVolume.known()) {
-                    level.setText("\u2013");
-                    return;
-                }
-                level.setText(SyuVolume.muted ? "Muted" : String.valueOf(SyuVolume.level));
-                if (!dragging[0]) {
-                    vs.setProgress(SyuVolume.level);
-                    lastPos[0] = SyuVolume.level;
+                if (SyuVolume.known()) {
+                    level.setText(SyuVolume.muted ? "Muted" : String.valueOf(SyuVolume.level));
+                    vs.setValue(SyuVolume.level);
+                } else {
+                    // Level unknown: show how far you've moved it instead.
+                    level.setText(moved[0] == 0 ? "\u2013" : (moved[0] > 0 ? "+" : "") + moved[0]);
                 }
             }
         };
@@ -143,19 +138,18 @@ public class GestureBarService extends Service {
                 showLevel.run();
             }
         });
-        // Each notch the slider moves sends one volume step, so it works even before the level is known.
-        vs.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+        // Each notch the slider moves sends one volume step, so it works even when the level isn't known.
+        vs.setListener(new ArcSlider.Listener() {
             @Override
-            public void onProgressChanged(android.widget.SeekBar s, int v, boolean fromUser) {
-                if (!fromUser) return;
+            public void onChange(int value, int delta) {
                 touchedControls();
-                SyuVolume.nudge(c, v - lastPos[0]);
-                lastPos[0] = v;
+                moved[0] += delta;
+                SyuVolume.nudge(c, delta);
                 if (SyuVolume.known()) level.setText(String.valueOf(SyuVolume.level));
+                else level.setText((moved[0] > 0 ? "+" : "") + moved[0]);
             }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { dragging[0] = true; touchedControls(); }
-            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { dragging[0] = false; touchedControls(); }
         });
+        SyuKeys.readVolume(c); // ask the unit for the current level
         android.widget.LinearLayout vol = new android.widget.LinearLayout(c);
         vol.setGravity(Gravity.CENTER_VERTICAL);
         vol.setPadding(0, Ui.px(c, 6), 0, Ui.px(c, 22));
@@ -186,16 +180,12 @@ public class GestureBarService extends Service {
             br.setGravity(Gravity.CENTER_VERTICAL);
             br.setPadding(0, Ui.px(c, 10), 0, 0);
             br.addView(Ui.text(c, "\u263C", 30, Ui.TEXT_DIM, false));
-            android.widget.SeekBar sb = new android.widget.SeekBar(c);
+            ArcSlider sb = new ArcSlider(c, accent);
             sb.setMax(255);
-            sb.setProgress(Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128));
-            sb.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
-            sb.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));
-            sb.setMinimumHeight(Ui.px(c, 64));
-            sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            sb.setValue(Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128));
+            sb.setListener(new ArcSlider.Listener() {
                 @Override
-                public void onProgressChanged(android.widget.SeekBar s, int v, boolean fromUser) {
-                    if (!fromUser) return;
+                public void onChange(int v, int delta) {
                     touchedControls();
                     try {
                         Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE,
@@ -204,10 +194,8 @@ public class GestureBarService extends Service {
                     } catch (RuntimeException ignored) {
                     }
                 }
-                @Override public void onStartTrackingTouch(android.widget.SeekBar s) { touchedControls(); }
-                @Override public void onStopTrackingTouch(android.widget.SeekBar s) { touchedControls(); }
             });
-            br.addView(sb, new android.widget.LinearLayout.LayoutParams(0, Ui.px(c, 64), 1f));
+            br.addView(sb, new android.widget.LinearLayout.LayoutParams(0, Ui.px(c, 72), 1f));
             br.addView(Ui.text(c, "\u2600", 38, Ui.TEXT, false));
             card.addView(br);
         } else {

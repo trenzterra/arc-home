@@ -178,6 +178,47 @@ final class SyuBridge implements ServiceConnection {
         });
     }
 
+    /**
+     * Asks a module for its current value of `code` (IRemoteModule transaction 2) and hands any answer
+     * to the listener as if it were an update. Many units only answer through updates; then nothing happens.
+     */
+    void get(final int module, final int code) {
+        final Handler w = worker;
+        if (w == null || toolkit == null) return;
+        w.post(new Runnable() {
+            @Override
+            public void run() {
+                Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+                try {
+                    IBinder m = getModule(module);
+                    if (m == null) return;
+                    data.writeInterfaceToken(MODULE);
+                    data.writeInt(code);
+                    data.writeIntArray(null);
+                    data.writeFloatArray(null);
+                    data.writeStringArray(null);
+                    m.transact(2, data, reply, 0);
+                    reply.readException();
+                    if (reply.readInt() == 0) return;
+                    final int[] ints = reply.createIntArray();
+                    reply.createFloatArray();
+                    final String[] strings = reply.createStringArray();
+                    if (ints == null || ints.length == 0) return;
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            listener.onSyuUpdate(module, code, ints, strings);
+                        }
+                    });
+                } catch (RemoteException | RuntimeException ignored) {
+                } finally {
+                    data.recycle();
+                    reply.recycle();
+                }
+            }
+        });
+    }
+
     private void sendCmd(int module, int code, int[] ints) {
         Parcel data = Parcel.obtain();
         try {

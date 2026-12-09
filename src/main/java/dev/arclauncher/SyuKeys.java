@@ -82,6 +82,15 @@ final class SyuKeys implements SyuBridge.Listener {
         return true;
     }
 
+    /** Asks the unit for its current volume and mute state (answers arrive through SyuVolume). */
+    static void readVolume(Context c) {
+        if (!SyuBridge.available(c)) return;
+        if (instance == null) instance = new SyuKeys(c);
+        instance.refresh(c);
+        instance.bridge.get(SyuVolume.MODULE, SyuVolume.U_LEVEL);
+        instance.bridge.get(SyuVolume.MODULE, SyuVolume.U_MUTE);
+    }
+
     /** Starts listening even before any screen asks, e.g. right after knob setup changes. */
     static void ensure(Context c) {
         if (!SyuBridge.available(c)) return;
