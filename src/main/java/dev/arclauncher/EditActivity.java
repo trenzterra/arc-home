@@ -31,6 +31,11 @@ public class EditActivity extends Activity implements SyuKeys.Target {
     private LinearLayout swatches;
     private AlertDialog picker;
     private TextView swipe, layoutBtn, sub;
+    private ScrollView sv;
+    // Drag-to-reorder state.
+    private int dragFrom = -1, dragTo = -1, dragStep;
+    private float dragDownY;
+    private int dragDownScroll;
     private ListView pickerList;
 
     @Override
@@ -55,7 +60,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         sub = Ui.text(this, "", 22, Ui.TEXT_DIM, false);
         sub.setPadding(0, Ui.px(this, 8), 0, Ui.px(this, 16));
         left.addView(sub);
-        ScrollView sv = new ScrollView(this);
+        sv = new ScrollView(this);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         sv.addView(list);
@@ -188,8 +193,8 @@ public class EditActivity extends Activity implements SyuKeys.Target {
     private void renderList() {
         boolean arc = Prefs.arc(this);
         layoutBtn.setText(arc ? "Home layout: arc" : "Home layout: row");
-        sub.setText(arc ? "On the arc, 1 is in the centre and the rest alternate right, left, outwards. All apps is at the far left."
-                : "1 is the rightmost icon on the home screen");
+        sub.setText(arc ? "On the arc, 1 is in the centre and the rest alternate right, left, outwards. All apps is at the far left. Drag \u2261 to reorder."
+                : "1 is the rightmost icon on the home screen. Drag \u2261 to reorder.");
         list.removeAllViews();
         Map<String, AppEntry> apps = Apps.byKey(this);
         List<String> live = new ArrayList<>();
@@ -213,11 +218,24 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         r.setPadding(p, p, p, p);
         r.setBackground(Ui.pill(Ui.PANEL, Ui.LINE, Ui.px(this, 1), Ui.px(this, 18)));
 
+        // Drag handle: press and drag up or down to reorder.
+        TextView handle = Ui.text(this, "\u2261", 40, Ui.TEXT_DIM, false);
+        handle.setGravity(Gravity.CENTER);
+        handle.setContentDescription("Drag to reorder");
+        handle.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent ev) {
+                return onDragHandle(i, ev);
+            }
+        });
+        r.addView(handle, new LinearLayout.LayoutParams(Ui.px(this, 56), Ui.px(this, 64)));
+
         boolean arc = Prefs.arc(this);
-        TextView num = Ui.text(this, String.valueOf(i + 1), 24, Ui.TEXT_DIM, true);
-        num.setGravity(Gravity.CENTER);
-        r.addView(num, new LinearLayout.LayoutParams(Ui.px(this, 40), -2));
-        if (arc) {
+        if (!arc) {
+            TextView num = Ui.text(this, String.valueOf(i + 1), 24, Ui.TEXT_DIM, true);
+            num.setGravity(Gravity.CENTER);
+            r.addView(num, new LinearLayout.LayoutParams(Ui.px(this, 40), -2));
+        } else {
             TextView pos = Ui.text(this, Prefs.arcPosition(i), 20, accent, false);
             pos.setGravity(Gravity.CENTER);
             r.addView(pos, new LinearLayout.LayoutParams(Ui.px(this, 96), -2));
@@ -244,8 +262,15 @@ public class EditActivity extends Activity implements SyuKeys.Target {
                 });
             }
         }));
-        if (i > 0) r.addView(small("Up", new Runnable() { public void run() { swap(i, i - 1); } }));
-        if (i < keys.size() - 1) r.addView(small("Down", new Runnable() { public void run() { swap(i, i + 1); } }));
+        // Compact arrows for the knob (dragging needs touch). Keep both slots so rows line up.
+        View up = small("\u25B2", new Runnable() { public void run() { swap(i, i - 1); } });
+        up.setContentDescription("Move up");
+        up.setVisibility(i > 0 ? View.VISIBLE : View.INVISIBLE);
+        r.addView(up);
+        View down = small("\u25BC", new Runnable() { public void run() { swap(i, i + 1); } });
+        down.setContentDescription("Move down");
+        down.setVisibility(i < keys.size() - 1 ? View.VISIBLE : View.INVISIBLE);
+        r.addView(down);
         r.addView(small("Remove", new Runnable() {
             public void run() {
                 keys.remove(i);
@@ -257,6 +282,63 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         lp.bottomMargin = Ui.px(this, 10);
         r.setLayoutParams(lp);
         return r;
+    }
+
+    /** Drags row `index` with the finger; the other rows slide out of the way; drop saves the new order. */
+    private boolean onDragHandle(int index, android.view.MotionEvent ev) {
+        switch (ev.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_DOWN: {
+                if (index >= list.getChildCount()) return false;
+                View row = list.getChildAt(index);
+                dragFrom = dragTo = index;
+                dragStep = row.getHeight() + ((LinearLayout.LayoutParams) row.getLayoutParams()).bottomMargin;
+                dragDownY = ev.getRawY();
+                dragDownScroll = sv.getScrollY();
+                sv.requestDisallowInterceptTouchEvent(true);
+                row.setElevation(Ui.px(this, 12));
+                row.setScaleX(1.02f);
+                row.setScaleY(1.02f);
+                row.setAlpha(0.92f);
+                return true;
+            }
+            case android.view.MotionEvent.ACTION_MOVE: {
+                if (dragFrom < 0 || dragStep <= 0) return false;
+                // Scroll the list when dragging near its top or bottom edge.
+                int[] loc = new int[2];
+                sv.getLocationOnScreen(loc);
+                float y = ev.getRawY(), edge = Ui.px(this, 70);
+                if (y < loc[1] + edge) sv.scrollBy(0, -Ui.px(this, 14));
+                else if (y > loc[1] + sv.getHeight() - edge) sv.scrollBy(0, Ui.px(this, 14));
+                float dy = y - dragDownY + (sv.getScrollY() - dragDownScroll);
+                int n = list.getChildCount();
+                int to = Math.max(0, Math.min(n - 1, dragFrom + Math.round(dy / dragStep)));
+                list.getChildAt(dragFrom).setTranslationY(dy);
+                if (to != dragTo) {
+                    dragTo = to;
+                    for (int k = 0; k < n; k++) {
+                        if (k == dragFrom) continue;
+                        float shift = 0;
+                        if (dragFrom < k && k <= to) shift = -dragStep;
+                        else if (to <= k && k < dragFrom) shift = dragStep;
+                        list.getChildAt(k).animate().translationY(shift).setDuration(120).start();
+                    }
+                }
+                return true;
+            }
+            case android.view.MotionEvent.ACTION_UP:
+            case android.view.MotionEvent.ACTION_CANCEL: {
+                if (dragFrom < 0) return false;
+                int from = dragFrom, to = dragTo;
+                dragFrom = dragTo = -1;
+                sv.requestDisallowInterceptTouchEvent(false);
+                if (from != to && ev.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                    keys.add(to, keys.remove(from));
+                }
+                save(); // rebuilds the rows, clearing the drag offsets
+                return true;
+            }
+        }
+        return false;
     }
 
     private View small(String label, final Runnable action) {

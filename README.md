@@ -13,7 +13,7 @@ one large row of round tiles with the selected tile enlarged and lit. All artwor
 - Customise > **Home layout: arc** puts every icon on a curved arc instead (no scrolling; icons shrink as you add more). Shortcut 1 sits at the top centre, the rest alternate right, left, outwards, and All apps is at the far left. Customise shows each shortcut's place (Centre, Right 1, Left 1, ...).
 - Tap a tile to open the app.
 - Hold a tile for: Move left / Move right / Rename / Remove / App info / Customise. Renaming is also in Customise.
-- **Customise** (bottom right, or hold the background): add apps, reorder with Up/Down, remove, reset to suggestions, change highlight colour.
+- **Customise** (bottom right, or hold the background): add apps, reorder by dragging the ≡ handle (or ▲/▼ with the knob), remove, reset to suggestions, change highlight colour.
 - In All apps, hold an app to add it to or remove it from the home row.
 - Knob / steering wheel: left/right (or up/down, Tab, rotary scroll) moves the highlight; Enter/centre opens; hold Enter for the tile menu; Menu opens Customise; Home returns to the first tile.
 
