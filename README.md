@@ -14,7 +14,7 @@ one large row of round tiles with the selected tile enlarged and lit. All artwor
 - Hold an icon and drag it to a new spot to reorder it right on the home screen. Hold and let go without moving for the icon's menu.
 - Tap a tile to open the app.
 - Hold a tile for: Move left / Move right / Rename / Remove / App info / Customise. Renaming is also in Customise.
-- **Customise** (bottom right, or hold the background): add apps, reorder by dragging the ≡ handle (or ▲/▼ with the knob), remove, reset to suggestions, change highlight colour.
+- **Customise** (the small gear at the bottom right, or hold the background): add apps, reorder by dragging the ≡ handle (or ▲/▼ with the knob), remove, reset to suggestions, change highlight colour.
 - In All apps, hold an app to add it to or remove it from the home row.
 - Knob / steering wheel: left/right (or up/down, Tab, rotary scroll) moves the highlight; Enter/centre opens; hold Enter for the tile menu; Menu opens Customise; Home returns to the first tile.
 
@@ -22,8 +22,10 @@ one large row of round tiles with the selected tile enlarged and lit. All artwor
 Customise > **Floating button** turns on a round button that floats on top of every app (needs "Display over
 other apps"). Hold it until it grows, then drag it anywhere; it remembers where you put it. Letting go without dragging runs the Hold action. Choose what each
 gesture does: flick left/right/up/down, tap, hold without dragging. Size (small to extra large) and transparency (solid to faint, solid while touched) are adjustable. Actions: go home, back, switch to last app, show open apps (system task view), next/previous home
-screen app, volume up/down, mute, show volume, all apps, open a chosen app, or nothing.
-Defaults: left = next app, right = previous app, up = volume up, down = volume down, tap = home.
+screen app, volume up/down, mute, show volume, all apps, quick menu, open a chosen app, or nothing.
+Defaults: left = next app, right = previous app, up = volume up, down = volume down, tap = home, hold = quick menu.
+
+**Quick menu:** an action that opens a ring of up to 8 shortcuts around the button (home, back, last app, open apps, mute and your first home screen apps by default). Tap one to run it, tap elsewhere to close. Edit the ring under Floating button > Quick menu items.
 On FYT/UIS units volume goes through the unit's sound module (com.syu.ms module 4, command 0:
 -1 up, -2 down, -5 mute toggle, -6 show), because Android's own volume doesn't reach the amplifier.
 

@@ -139,19 +139,6 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         style(date, 28, Ui.TEXT_DIM, false);
         bar.addView(date, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        // Kept at the top: some head units draw their own dock over the bottom edge of the screen.
-        TextView edit = Ui.button(this, "Customise", accent);
-        edit.setFocusable(false); // keys drive the tile row; this button is for touch
-        edit.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openEditor();
-            }
-        });
-        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-2, -2);
-        elp.rightMargin = Ui.px(this, 36);
-        bar.addView(edit, elp);
-
         TextClock time = new TextClock(this);
         time.setFormat12Hour("h:mm");
         time.setFormat24Hour("HH:mm");
@@ -171,8 +158,20 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         int p = Ui.px(this, 48);
-        bar.setPadding(p, 0, p, Ui.px(this, 18));
-
+        bar.setPadding(p, 0, Ui.px(this, 28), Ui.px(this, 18));
+        bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        // A small, quiet settings gear in the corner opens Customise.
+        View gear = new GearView(this);
+        gear.setContentDescription("Customise");
+        gear.setFocusable(false); // keys drive the tile row; this is for touch
+        gear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openEditor();
+            }
+        });
+        int g = Ui.px(this, 64);
+        bar.addView(gear, new LinearLayout.LayoutParams(g, g));
         return bar;
     }
 

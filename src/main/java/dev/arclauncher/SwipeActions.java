@@ -16,11 +16,17 @@ final class SwipeActions {
 
     static final String NONE = "none", HOME = "home", NEXT = "next", PREV = "prev",
             VOLUME = "volume", VOL_UP = "vol_up", VOL_DOWN = "vol_down", MUTE = "mute", ALL_APPS = "all_apps",
-            LAST_APP = "last_app", OPEN_APPS = "open_apps", BACK = "back";
+            LAST_APP = "last_app", OPEN_APPS = "open_apps", BACK = "back", MENU = "menu";
     /** Fixed actions offered in the picker, in order; "Open an app…" is added after these. */
-    static final String[] ACTIONS = {HOME, BACK, LAST_APP, OPEN_APPS, NEXT, PREV, VOLUME, VOL_UP, VOL_DOWN, MUTE, ALL_APPS, NONE};
-    static final String[] ACTION_NAMES = {"Go home", "Back", "Switch to last app", "Show open apps (task view)", "Next home screen app", "Previous home screen app",
+    static final String[] ACTIONS = {MENU, HOME, BACK, LAST_APP, OPEN_APPS, NEXT, PREV, VOLUME, VOL_UP, VOL_DOWN, MUTE, ALL_APPS, NONE};
+    static final String[] ACTION_NAMES = {"Quick menu (ring of shortcuts)", "Go home", "Back", "Switch to last app", "Show open apps (task view)", "Next home screen app", "Previous home screen app",
             "Show volume controls", "Volume up", "Volume down", "Mute / unmute", "All apps", "Do nothing"};
+    /** Short names and symbols for the quick menu ring. */
+    static final String[] SHORT_NAMES = {"Menu", "Home", "Back", "Last app", "Open apps", "Next", "Previous",
+            "Volume", "Vol +", "Vol \u2212", "Mute", "All apps", ""};
+    static final String[] GLYPHS = {"\u2630", "\u2302", "\u21A9", "\u21C4", "\u2750", "\u00BB", "\u00AB",
+            "\u266A", "+", "\u2212", "\u00D7", "", ""};
+    static final int MAX_RING = 8;
 
     private SwipeActions() {}
 
@@ -35,6 +41,7 @@ final class SwipeActions {
             case "up": return VOL_UP;
             case "down": return VOL_DOWN;
             case "tap": return HOME;
+            case "hold": return MENU;
             default: return NONE;
         }
     }
@@ -80,14 +87,75 @@ final class SwipeActions {
         return "Do nothing";
     }
 
+    // ---- quick menu ring ----
+
+    /** Items on the quick menu ring, in order round the circle from the top. */
+    static List<String> ringItems(Context c) {
+        String saved = sp(c).getString("ring_items", null);
+        List<String> out = new java.util.ArrayList<>();
+        if (saved == null) {
+            out.add(HOME);
+            out.add(BACK);
+            out.add(LAST_APP);
+            out.add(OPEN_APPS);
+            out.add(MUTE);
+            for (AppEntry e : Apps.homeEntries(c)) {
+                if (out.size() >= MAX_RING) break;
+                out.add("app:" + e.key());
+            }
+            return out;
+        }
+        for (String a : saved.split("\n")) if (!a.isEmpty()) out.add(a);
+        return out;
+    }
+
+    static void setRingItems(Context c, List<String> items) {
+        StringBuilder b = new StringBuilder();
+        for (String a : items) b.append(a).append('\n');
+        sp(c).edit().putString("ring_items", b.toString()).apply();
+    }
+
+    static void resetRingItems(Context c) {
+        sp(c).edit().remove("ring_items").apply();
+    }
+
+    private static int indexOf(String action) {
+        for (int i = 0; i < ACTIONS.length; i++) if (ACTIONS[i].equals(action)) return i;
+        return -1;
+    }
+
+    static String shortName(Context c, String action) {
+        if (action.startsWith("app:")) return describe(c, action).replaceFirst("^Open ", "");
+        int i = indexOf(action);
+        return i < 0 ? "" : SHORT_NAMES[i];
+    }
+
+    static String glyph(String action) {
+        int i = indexOf(action);
+        return i < 0 ? "" : GLYPHS[i];
+    }
+
+    /** App icon (or the All apps grid) for a ring item, or null to show its symbol. */
+    static android.graphics.drawable.Drawable icon(Context c, String action) {
+        if (ALL_APPS.equals(action)) return new GridIcon();
+        if (!action.startsWith("app:")) return null;
+        ComponentName cn = ComponentName.unflattenFromString(action.substring(4));
+        AppEntry e = cn == null ? null : Apps.byKey(c).get(cn.flattenToString());
+        return e == null ? null : e.icon(c.getPackageManager());
+    }
+
     /** Position in the next/previous order: 0 = home, 1..n = home screen shortcuts. */
     static int position = 0;
 
     static void run(Context c, String gesture) {
-        String a = get(c, gesture);
+        runAction(c, get(c, gesture));
+    }
+
+    static void runAction(Context c, String a) {
         AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         switch (a) {
             case NONE: return;
+            case MENU: GestureBarService.showRing(c); return;
             case HOME: goHome(c); return;
             case NEXT: step(c, 1); return;
             case PREV: step(c, -1); return;

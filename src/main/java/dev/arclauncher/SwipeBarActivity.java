@@ -111,6 +111,9 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
         addChoiceRow("Transparency", SwipeActions.OPACITY_NAMES[SwipeActions.opacityIndex(this)], new Runnable() {
             public void run() { pickLook(false); }
         });
+        addChoiceRow("Quick menu items", SwipeActions.ringItems(this).size() + " of " + SwipeActions.MAX_RING, new Runnable() {
+            public void run() { editRing(); }
+        });
         for (int i = 0; i < SwipeActions.GESTURES.length; i++) {
             final String g = SwipeActions.GESTURES[i];
             LinearLayout r = new LinearLayout(this);
@@ -173,25 +176,44 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
         dialog.show();
     }
 
+    private interface Chosen {
+        void chosen(String action);
+    }
+
     private void pickAction(final String gesture) {
-        String[] names = new String[SwipeActions.ACTIONS.length + 1];
-        System.arraycopy(SwipeActions.ACTION_NAMES, 0, names, 0, SwipeActions.ACTION_NAMES.length);
-        names[names.length - 1] = "Open an app…";
+        choose(gestureName(gesture), true, new Chosen() {
+            public void chosen(String a) {
+                SwipeActions.set(SwipeBarActivity.this, gesture, a);
+                render();
+            }
+        });
+    }
+
+    /** Picks an action or an app. forGesture: offer "Quick menu" and "Do nothing" too. */
+    private void choose(final String title, final boolean forGesture, final Chosen done) {
+        final List<String> acts = new java.util.ArrayList<>();
+        final List<String> names = new java.util.ArrayList<>();
+        for (int i = 0; i < SwipeActions.ACTIONS.length; i++) {
+            String a = SwipeActions.ACTIONS[i];
+            if (!forGesture && (a.equals(SwipeActions.MENU) || a.equals(SwipeActions.NONE))) continue;
+            acts.add(a);
+            names.add(SwipeActions.ACTION_NAMES[i]);
+        }
+        names.add("Open an app…");
         dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(gestureName(gesture))
-                .setItems(names, new DialogInterface.OnClickListener() {
+                .setTitle(title)
+                .setItems(names.toArray(new String[0]), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
-                        if (which < SwipeActions.ACTIONS.length) {
-                            String a = SwipeActions.ACTIONS[which];
-                            SwipeActions.set(SwipeBarActivity.this, gesture, a);
-                            render();
+                        if (which < acts.size()) {
+                            String a = acts.get(which);
+                            done.chosen(a);
                             if ((a.equals(SwipeActions.OPEN_APPS) || a.equals(SwipeActions.BACK) || a.equals(SwipeActions.LAST_APP))
                                     && !ArcAccessibility.enabled(SwipeBarActivity.this)) {
                                 ArcAccessibility.askToEnable(SwipeBarActivity.this);
                             }
                         } else {
-                            pickApp(gesture);
+                            pickApp(title, done);
                         }
                     }
                 })
@@ -200,19 +222,58 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
         dialog.show();
     }
 
-    private void pickApp(final String gesture) {
+    private void pickApp(String title, final Chosen done) {
         final List<AppEntry> apps = Apps.all(this);
         String[] names = new String[apps.size()];
         for (int i = 0; i < names.length; i++) names[i] = Prefs.label(this, apps.get(i));
         dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(gestureName(gesture) + ": open which app?")
+                .setTitle(title + ": open which app?")
                 .setItems(names, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
-                        SwipeActions.set(SwipeBarActivity.this, gesture, "app:" + apps.get(which).key());
-                        render();
+                        done.chosen("app:" + apps.get(which).key());
                     }
                 })
+                .create();
+        Knob.attach(dialog);
+        dialog.show();
+    }
+
+    /** Lists the quick menu items: tap one to remove it, or add, or reset to the suggested set. */
+    private void editRing() {
+        final List<String> items = SwipeActions.ringItems(this);
+        final List<String> names = new java.util.ArrayList<>();
+        for (String a : items) names.add("\u2212  " + SwipeActions.describe(this, a).replaceFirst("^Open ", ""));
+        final boolean canAdd = items.size() < SwipeActions.MAX_RING;
+        if (canAdd) names.add("+  Add an item…");
+        names.add("Reset to suggested");
+        dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Quick menu (hold the button). Tap an item to remove it.")
+                .setItems(names.toArray(new String[0]), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        if (which < items.size()) {
+                            items.remove(which);
+                            SwipeActions.setRingItems(SwipeBarActivity.this, items);
+                            render();
+                            editRing();
+                        } else if (canAdd && which == items.size()) {
+                            choose("Add to quick menu", false, new Chosen() {
+                                public void chosen(String a) {
+                                    items.add(a);
+                                    SwipeActions.setRingItems(SwipeBarActivity.this, items);
+                                    render();
+                                    editRing();
+                                }
+                            });
+                        } else {
+                            SwipeActions.resetRingItems(SwipeBarActivity.this);
+                            render();
+                            editRing();
+                        }
+                    }
+                })
+                .setPositiveButton("Done", null)
                 .create();
         Knob.attach(dialog);
         dialog.show();

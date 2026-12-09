@@ -215,7 +215,12 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         r.setGravity(Gravity.CENTER_VERTICAL);
         int p = Ui.px(this, 14);
         r.setPadding(p, p, p, p);
-        r.setBackground(Ui.pill(Ui.PANEL, Ui.LINE, Ui.px(this, 1), Ui.px(this, 18)));
+        // On the arc, mark the shortcut that sits in the middle (where the highlight starts).
+        int tilesN = keys.size() + 1; // + All apps
+        boolean centre = Prefs.arc(this) && i == tilesN - 1 - tilesN / 2;
+        r.setBackground(centre
+                ? Ui.pill(Ui.withAlpha(accent, 0x30), accent, Ui.px(this, 3), Ui.px(this, 18))
+                : Ui.pill(Ui.PANEL, Ui.LINE, Ui.px(this, 1), Ui.px(this, 18)));
 
         // Drag handle: press and drag up or down to reorder.
         TextView handle = Ui.text(this, "\u2261", 40, Ui.TEXT_DIM, false);
@@ -244,6 +249,11 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         r.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (centre) {
+            TextView tag = Ui.text(this, "Centre", 20, accent, true);
+            tag.setPadding(Ui.px(this, 8), 0, Ui.px(this, 4), 0);
+            r.addView(tag);
+        }
 
         r.addView(small("Rename", new Runnable() {
             public void run() {
