@@ -15,7 +15,7 @@ ATTR = {
     "exported": 0x01010010, "clearTaskOnLaunch": 0x01010015, "stateNotNeeded": 0x01010016,
     "launchMode": 0x0101001d, "screenOrientation": 0x0101001e, "configChanges": 0x0101001f,
     "minSdkVersion": 0x0101020c, "versionCode": 0x0101021b, "versionName": 0x0101021c,
-    "windowSoftInputMode": 0x0101022b, "excludeFromRecents": 0x01010017, "targetSdkVersion": 0x01010270,
+    "windowSoftInputMode": 0x0101022b, "excludeFromRecents": 0x01010017, "permission": 0x01010006, "targetSdkVersion": 0x01010270,
     "allowBackup": 0x01010280, "hardwareAccelerated": 0x010102d3, "resizeableActivity": 0x010104f6,
 }
 THEME_MATERIAL_NO_ACTION_BAR = 0x0103022e  # android.R.style.Theme_Material_NoActionBar
@@ -65,9 +65,11 @@ MANIFEST = ("manifest",
             activity("EditActivity", {"label": s("Customise home")}),
             activity("AllAppsActivity", {"label": s("All apps")}),
             activity("KnobSetupActivity", {"label": s("Knob setup")}),
-            activity("OpenAppsActivity", {"label": s("Open apps"), "excludeFromRecents": b(True)}),
             activity("SwipeBarActivity", {"label": s("Floating button")}),
             ("service", {"name": s(PKG + ".GestureBarService"), "exported": b(False)}, []),
+            ("service", {"name": s(PKG + ".ArcAccessibility"), "label": s("Arc Home floating button"),
+                         "exported": b(True), "permission": s("android.permission.BIND_ACCESSIBILITY_SERVICE")},
+             [intent_filter(["android.accessibilityservice.AccessibilityService"], [])]),
         ]),
     ])
 

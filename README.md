@@ -4,7 +4,7 @@ A home screen launcher styled in the spirit of a factory car infotainment system
 one large row of round tiles with the selected tile enlarged and lit. All artwork is drawn in code.
 
 ## Install
-1. Copy `arc-home-0.13.1.apk` to a USB stick, open it on the head unit and allow installs from unknown sources.
+1. Copy `arc-home-0.14.0.apk` to a USB stick, open it on the head unit and allow installs from unknown sources.
 2. Press Home and pick **Arc Home**, then "Always". On some UIS units the default launcher is set in
    Settings > Apps > Default apps > Home app (or in the factory settings menu).
 
@@ -19,15 +19,15 @@ one large row of round tiles with the selected tile enlarged and lit. All artwor
 ## Floating button
 Customise > **Floating button** turns on a round button that floats on top of every app (needs "Display over
 other apps"). Hold it until it grows, then drag it anywhere; it remembers where you put it. Letting go without dragging runs the Hold action. Choose what each
-gesture does: flick left/right/up/down, tap, hold without dragging. Size (small to extra large) and transparency (solid to faint, solid while touched) are adjustable. Actions: go home, switch to last app, show open apps, next/previous home
+gesture does: flick left/right/up/down, tap, hold without dragging. Size (small to extra large) and transparency (solid to faint, solid while touched) are adjustable. Actions: go home, back, switch to last app, show open apps (system task view), next/previous home
 screen app, volume up/down, mute, show volume, all apps, open a chosen app, or nothing.
 Defaults: left = next app, right = previous app, up = volume up, down = volume down, tap = home.
 On FYT/UIS units volume goes through the unit's sound module (com.syu.ms module 4, command 0:
 -1 up, -2 down, -5 mute toggle, -6 show), because Android's own volume doesn't reach the amplifier.
 
-Switching between open apps uses Android's usage history ("Usage access" permission, asked for when you pick
-those actions), because launchers can't read the task list. "Show open apps" opens a switcher in the home
-screen's style: newest on the right; when opened from an app, the app before it is pre-selected.
+"Show open apps" and "Back" press the system's own Recents/Back through an accessibility service
+(Settings > Accessibility > Arc Home floating button); it reads nothing on screen. "Switch to last app" uses
+Android's usage history ("Usage access" permission) and skips Settings/permission screens.
 
 ## Commander knob
 Works out of the box on FYT/UIS units with the Mazda CX-5 decoder: the knob reports on unit module 0, code 60

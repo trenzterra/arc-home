@@ -75,9 +75,18 @@ final class Recents {
         Map<String, AppEntry> launchable = byPackage(c);
         for (Map.Entry<String, Long> m : sorted) {
             String p = m.getKey();
-            if (p.equals(c.getPackageName()) || launchable.containsKey(p)) out.add(p);
+            if (p.equals(c.getPackageName()) || (launchable.containsKey(p) && !isSystemScreen(p))) out.add(p);
         }
         return out;
+    }
+
+    /**
+     * Settings and permission screens also show up in usage history (e.g. right after granting Usage
+     * access); they aren't apps you'd want to swap back to.
+     */
+    static boolean isSystemScreen(String p) {
+        return p.equals("com.android.settings") || p.startsWith("com.android.permissioncontroller")
+                || p.startsWith("com.google.android.permissioncontroller") || p.equals("com.android.systemui");
     }
 
     static Map<String, AppEntry> byPackage(Context c) {

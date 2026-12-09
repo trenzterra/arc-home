@@ -16,10 +16,10 @@ final class SwipeActions {
 
     static final String NONE = "none", HOME = "home", NEXT = "next", PREV = "prev",
             VOLUME = "volume", VOL_UP = "vol_up", VOL_DOWN = "vol_down", MUTE = "mute", ALL_APPS = "all_apps",
-            LAST_APP = "last_app", OPEN_APPS = "open_apps";
+            LAST_APP = "last_app", OPEN_APPS = "open_apps", BACK = "back";
     /** Fixed actions offered in the picker, in order; "Open an app…" is added after these. */
-    static final String[] ACTIONS = {HOME, LAST_APP, OPEN_APPS, NEXT, PREV, VOLUME, VOL_UP, VOL_DOWN, MUTE, ALL_APPS, NONE};
-    static final String[] ACTION_NAMES = {"Go home", "Switch to last app", "Show open apps", "Next home screen app", "Previous home screen app",
+    static final String[] ACTIONS = {HOME, BACK, LAST_APP, OPEN_APPS, NEXT, PREV, VOLUME, VOL_UP, VOL_DOWN, MUTE, ALL_APPS, NONE};
+    static final String[] ACTION_NAMES = {"Go home", "Back", "Switch to last app", "Show open apps (task view)", "Next home screen app", "Previous home screen app",
             "Show volume controls", "Volume up", "Volume down", "Mute / unmute", "All apps", "Do nothing"};
 
     private SwipeActions() {}
@@ -113,13 +113,11 @@ final class SwipeActions {
                 Recents.switchToLast(c);
                 return;
             case OPEN_APPS:
-                if (!Recents.allowed(c)) {
-                    Recents.askForAccess(c);
-                    return;
-                }
-                start(c, new Intent(c, OpenAppsActivity.class)
-                        .putExtra("from_home", Recents.homeInFront(c))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), "open apps");
+                // The unit's own task view, through the accessibility service.
+                ArcAccessibility.global(c, android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS);
+                return;
+            case BACK:
+                ArcAccessibility.global(c, android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
                 return;
             case ALL_APPS:
                 start(c, new Intent(c, AllAppsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "All apps");
