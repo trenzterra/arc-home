@@ -54,7 +54,7 @@ final class SyuKeys implements SyuBridge.Listener {
             if (SyuBridge.matches(e.getKey(), module, code, ints)) {
                 lastSignal += " → " + Knob.NAMES[e.getValue()];
                 if (target == null) return;
-                if (Knob.debounce(e.getValue())) target.onKnobAction(e.getValue());
+                target.onKnobAction(e.getValue());
                 return;
             }
         }

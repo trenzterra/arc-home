@@ -10,6 +10,7 @@ one large row of round tiles with the selected tile enlarged and lit. All artwor
 
 ## Use
 - The row runs right to left: shortcut 1 is the rightmost tile. The leftmost tile opens **All apps**.
+- Customise > **Home layout: arc** puts every icon on a curved arc instead (no scrolling; icons shrink as you add more). Shortcut 1 sits at the top centre, the rest alternate right, left, outwards, and All apps is at the far left. Customise shows each shortcut's place (Centre, Right 1, Left 1, ...).
 - Tap a tile to open the app.
 - Hold a tile for: Move left / Move right / Rename / Remove / App info / Customise. Renaming is also in Customise.
 - **Customise** (bottom right, or hold the background): add apps, reorder with Up/Down, remove, reset to suggestions, change highlight colour.

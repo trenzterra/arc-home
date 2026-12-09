@@ -35,6 +35,28 @@ final class TileView extends View {
     private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF oval = new RectF();
+    private float scale = 1f; // shrinks tiles so more fit on the arc
+
+    void setScale(float s) {
+        if (Math.abs(s - scale) < 0.001f) return;
+        scale = s;
+        requestLayout();
+        invalidate();
+    }
+
+    float scale() {
+        return scale;
+    }
+
+    /** Size in the app's 720-based units, scaled to this tile. */
+    private float d(float v) {
+        return v * Ui.scale(getContext()) * scale;
+    }
+
+    /** Distance from the top of a tile to the centre of its disc, for a tile at the given scale. */
+    static float discCentre(Context c, float scale) {
+        return 140 * Ui.scale(c) * scale;
+    }
 
     TileView(Context c, AppEntry entry, String label, Drawable icon, int accent) {
         super(c);
@@ -83,7 +105,7 @@ final class TileView extends View {
 
     @Override
     protected void onMeasure(int w, int h) {
-        setMeasuredDimension(Ui.px(getContext(), TILE_W), Ui.px(getContext(), TILE_H));
+        setMeasuredDimension(Math.round(d(TILE_W)), Math.round(d(TILE_H)));
     }
 
     @Override
@@ -91,8 +113,8 @@ final class TileView extends View {
         Context ctx = getContext();
         float w = getWidth();
         float cx = w / 2f;
-        float cy = Ui.px(ctx, 140);
-        float r = Ui.px(ctx, BASE_D) / 2f * (1f + GROW * sel);
+        float cy = d(140);
+        float r = d(BASE_D) / 2f * (1f + GROW * sel);
         if (isPressed()) r *= 0.96f;
 
         // Glow behind the selected tile.
@@ -111,16 +133,16 @@ final class TileView extends View {
         c.drawCircle(cx, cy, r, disc);
 
         // Ring.
-        float rw = Ui.px(ctx, 2.5f + 2f * sel);
+        float rw = d(2.5f + 2f * sel);
         ring.setStrokeWidth(rw);
         ring.setShader(null);
         ring.setColor(Ui.blend(0xFF3A414B, accent, sel));
         c.drawCircle(cx, cy, r - rw / 2f, ring);
 
         // Thin highlight along the top edge.
-        sheen.setStrokeWidth(Ui.px(ctx, 2));
+        sheen.setStrokeWidth(d(2));
         sheen.setColor(Ui.withAlpha(0xFFFFFFFF, Math.round(28 + 40 * sel)));
-        float ir = r - rw - Ui.px(ctx, 5);
+        float ir = r - rw - d(5);
         oval.set(cx - ir, cy - ir, cx + ir, cy + ir);
         c.drawArc(oval, 205, 130, false, sheen);
 
@@ -133,21 +155,21 @@ final class TileView extends View {
         }
 
         // Label.
-        float ts = Ui.px(ctx, 24 + 5 * sel);
+        float ts = d(24 + 5 * sel);
         text.setTextSize(ts);
         text.setTypeface(Typeface.create(sel > 0.5f ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         text.setColor(Ui.blend(Ui.TEXT_DIM, Ui.TEXT, sel));
-        CharSequence shown = TextUtils.ellipsize(label, text, w - Ui.px(ctx, 12), TextUtils.TruncateAt.END);
-        float ly = cy + Ui.px(ctx, BASE_D) / 2f * (1f + GROW) + Ui.px(ctx, 26) + ts * 0.8f;
+        CharSequence shown = TextUtils.ellipsize(label, text, w - d(12), TextUtils.TruncateAt.END);
+        float ly = cy + d(BASE_D) / 2f * (1f + GROW) + d(26) + ts * 0.8f;
         c.drawText(shown, 0, shown.length(), cx, ly, text);
 
         // Small accent bar under the selected label.
         if (sel > 0.01f) {
-            float bw = Ui.px(ctx, 36) * sel;
-            float by = ly + Ui.px(ctx, 14);
+            float bw = d(36) * sel;
+            float by = ly + d(14);
             disc.setShader(null);
             disc.setColor(accent);
-            c.drawRoundRect(cx - bw, by, cx + bw, by + Ui.px(ctx, 4), Ui.px(ctx, 2), Ui.px(ctx, 2), disc);
+            c.drawRoundRect(cx - bw, by, cx + bw, by + d(4), d(2), d(2), disc);
         }
     }
 

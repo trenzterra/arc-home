@@ -34,6 +34,10 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
     private Backdrop backdrop;
     private HorizontalScrollView scroller;
     private LinearLayout row;
+    private ArcLayout arcView;
+    private boolean arcMode;
+    /** Left-to-right screen position of each tile (by shortcut order), and the reverse. */
+    private int[] slotOf = new int[0], atSlot = new int[0];
     private final List<TileView> tiles = new ArrayList<>();
     private int selected = 0;
     private String builtSignature = "";
@@ -90,6 +94,11 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         scroller.addView(row, new FrameLayout.LayoutParams(-2, -1));
         LinearLayout.LayoutParams mid = new LinearLayout.LayoutParams(-1, 0, 1f);
         col.addView(scroller, mid);
+        col.setClipChildren(false);
+        arcView = new ArcLayout(this);
+        arcView.setPadding(pad, 0, pad, 0);
+        arcView.setVisibility(View.GONE);
+        col.addView(arcView, 2, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         col.addView(buildBottomBar(), new LinearLayout.LayoutParams(-1, Ui.px(this, 90)));
 
@@ -99,7 +108,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         row.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override
             public void onGlobalLayout() {
-                if (tiles.isEmpty()) return;
+                if (tiles.isEmpty() || arcMode) return;
                 int[] a = new int[2], b = new int[2];
                 tiles.get(0).getLocationInWindow(a);
                 root.getLocationInWindow(b);
@@ -203,8 +212,8 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
             return;
         }
         switch (action) {
-            case Knob.NEXT: select(Knob.step(this, selected, -1, tiles.size()), true); break; // clockwise moves right
-            case Knob.PREV: select(Knob.step(this, selected, 1, tiles.size()), true); break;
+            case Knob.NEXT: move(1); break; // clockwise moves right
+            case Knob.PREV: move(-1); break;
             case Knob.FIRST: select(0, true); break;
             case Knob.SELECT: if (!tiles.isEmpty()) open(tiles.get(selected)); break;
             case Knob.MENU: if (tiles.isEmpty()) openEditor(); else showTileMenu(selected); break;
@@ -241,15 +250,23 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         List<AppEntry> entries = Apps.homeEntries(this);
         StringBuilder sig = new StringBuilder();
         for (AppEntry e : entries) sig.append(e.key()).append('|').append(Prefs.label(this, e)).append(';');
+        boolean arc = Prefs.arc(this);
+        sig.append(arc ? "arc" : "row");
         if (!force && sig.toString().equals(builtSignature)) return;
         builtSignature = sig.toString();
+        arcMode = arc;
+        scroller.setVisibility(arc ? View.GONE : View.VISIBLE);
+        arcView.setVisibility(arc ? View.VISIBLE : View.GONE);
+        backdrop.setLine(!arc);
 
         row.removeAllViews();
+        arcView.removeAllViews();
         tiles.clear();
         for (AppEntry e : entries) {
             addTile(new TileView(this, e, Prefs.label(this, e), e.icon(getPackageManager()), accent));
         }
         addTile(new TileView(this, null, "All apps", new GridIcon(), accent));
+        placeTiles();
         if (selected >= tiles.size()) selected = tiles.size() - 1;
         for (int i = 0; i < tiles.size(); i++) tiles.get(i).setSelectedTile(i == selected, false);
         row.post(new Runnable() {
@@ -278,12 +295,48 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
                 return true;
             }
         });
+    }
+
+    /**
+     * Puts the tiles on screen. Row: shortcut 1 on the right, nearest the driver, running right to left
+     * with All apps at the left end. Arc: shortcut 1 in the centre, the rest alternating right then
+     * left outwards (see Prefs.arcPosition), All apps at the far left end.
+     */
+    private void placeTiles() {
+        int n = tiles.size();
+        slotOf = new int[n];
+        atSlot = new int[n];
+        for (int i = 0; i < n; i++) {
+            int slot;
+            if (!arcMode) slot = n - 1 - i;
+            else if (i == n - 1) slot = 0; // All apps
+            else {
+                int c = n / 2;
+                slot = i % 2 == 1 ? c + (i + 1) / 2 : c - i / 2;
+            }
+            slotOf[i] = slot;
+            atSlot[slot] = i;
+        }
+        if (arcMode) arcView.setCentre(n > 1 ? slotOf[0] : 0);
         int m = Ui.px(this, 4);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.setMargins(m, 0, m, 0);
-        // The first shortcut sits on the right, nearest the driver; the row runs right to left,
-        // so each new tile is added to the left of the ones before it.
-        row.addView(t, 0, lp);
+        for (int s = 0; s < n; s++) {
+            TileView t = tiles.get(atSlot[s]);
+            if (arcMode) {
+                arcView.addView(t);
+            } else {
+                t.setScale(1f);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.setMargins(m, 0, m, 0);
+                row.addView(t, lp);
+            }
+        }
+    }
+
+    /** Knob step: +1 moves the highlight one place right on screen (clockwise), -1 left. */
+    private void move(int dir) {
+        if (tiles.isEmpty() || slotOf.length != tiles.size()) return;
+        int slot = Knob.step(this, slotOf[selected], dir, tiles.size());
+        select(atSlot[slot], true);
     }
 
     private void select(int index, boolean animate) {
@@ -296,7 +349,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
     }
 
     private void scrollToSelected(boolean smooth) {
-        if (tiles.isEmpty() || selected >= tiles.size()) return;
+        if (tiles.isEmpty() || selected >= tiles.size() || arcMode) return;
         View t = tiles.get(selected);
         int target = t.getLeft() + t.getWidth() / 2 - scroller.getWidth() / 2;
         if (smooth) scroller.smoothScrollTo(target, 0);
@@ -331,11 +384,11 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
             actions.add(new Runnable() { public void run() { open(t); } });
             // The row runs right to left, so moving left means later in the list.
             if (index < appCount - 1) {
-                labels.add("Move left");
+                labels.add(arcMode ? "Move further out" : "Move left");
                 actions.add(new Runnable() { public void run() { move(key, +1); } });
             }
             if (index > 0) {
-                labels.add("Move right");
+                labels.add(arcMode ? "Move towards centre" : "Move right");
                 actions.add(new Runnable() { public void run() { move(key, -1); } });
             }
             labels.add("Rename");
@@ -406,10 +459,10 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         switch (Knob.action(this, e)) {
             case Knob.PREV:
-                if (down && Knob.debounce(Knob.PREV)) select(Knob.step(this, selected, 1, tiles.size()), true);
+                if (down) move(-1);
                 return true;
             case Knob.NEXT:
-                if (down && Knob.debounce(Knob.NEXT)) select(Knob.step(this, selected, -1, tiles.size()), true);
+                if (down) move(1);
                 return true;
             case Knob.FIRST:
                 if (down) select(0, true);
@@ -442,7 +495,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
     public boolean dispatchGenericMotionEvent(MotionEvent e) {
         int a = Knob.scrollAction(this, e);
         if (a != Knob.NONE && (menu == null || !menu.isShowing())) {
-            select(Knob.step(this, selected, a == Knob.NEXT ? -1 : 1, tiles.size()), true);
+            move(a == Knob.NEXT ? 1 : -1);
             return true;
         }
         return super.dispatchGenericMotionEvent(e);

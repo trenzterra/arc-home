@@ -30,7 +30,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
     private int accent;
     private LinearLayout swatches;
     private AlertDialog picker;
-    private TextView swipe;
+    private TextView swipe, layoutBtn, sub;
     private ListView pickerList;
 
     @Override
@@ -52,7 +52,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         left.addView(Ui.text(this, "Home screen shortcuts", 34, Ui.TEXT, true));
-        TextView sub = Ui.text(this, "1 is the rightmost icon on the home screen", 22, Ui.TEXT_DIM, false);
+        sub = Ui.text(this, "", 22, Ui.TEXT_DIM, false);
         sub.setPadding(0, Ui.px(this, 8), 0, Ui.px(this, 16));
         left.addView(sub);
         ScrollView sv = new ScrollView(this);
@@ -91,6 +91,15 @@ public class EditActivity extends Activity implements SyuKeys.Target {
             }
         });
         right.addView(knob, spaced());
+        layoutBtn = Ui.button(this, "", accent);
+        layoutBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Prefs.setArc(EditActivity.this, !Prefs.arc(EditActivity.this));
+                renderList();
+            }
+        });
+        right.addView(layoutBtn, spaced());
         swipe = Ui.button(this, "", accent);
         swipe.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -177,6 +186,10 @@ public class EditActivity extends Activity implements SyuKeys.Target {
     }
 
     private void renderList() {
+        boolean arc = Prefs.arc(this);
+        layoutBtn.setText(arc ? "Home layout: arc" : "Home layout: row");
+        sub.setText(arc ? "On the arc, 1 is in the centre and the rest alternate right, left, outwards. All apps is at the far left."
+                : "1 is the rightmost icon on the home screen");
         list.removeAllViews();
         Map<String, AppEntry> apps = Apps.byKey(this);
         List<String> live = new ArrayList<>();
@@ -200,9 +213,15 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         r.setPadding(p, p, p, p);
         r.setBackground(Ui.pill(Ui.PANEL, Ui.LINE, Ui.px(this, 1), Ui.px(this, 18)));
 
+        boolean arc = Prefs.arc(this);
         TextView num = Ui.text(this, String.valueOf(i + 1), 24, Ui.TEXT_DIM, true);
         num.setGravity(Gravity.CENTER);
         r.addView(num, new LinearLayout.LayoutParams(Ui.px(this, 40), -2));
+        if (arc) {
+            TextView pos = Ui.text(this, Prefs.arcPosition(i), 20, accent, false);
+            pos.setGravity(Gravity.CENTER);
+            r.addView(pos, new LinearLayout.LayoutParams(Ui.px(this, 96), -2));
+        }
 
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(e.icon(getPackageManager()));

@@ -19,6 +19,14 @@ final class Backdrop extends Drawable {
     private final Paint horizon = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int accent;
     private float horizonY = -1;
+    private boolean line = true;
+
+    /** The arc layout draws its own curved track, so the straight horizon line is hidden then. */
+    void setLine(boolean on) {
+        if (on == line) return;
+        line = on;
+        invalidateSelf();
+    }
 
     Backdrop(int accent) {
         this.accent = accent;
@@ -74,7 +82,7 @@ final class Backdrop extends Drawable {
 
         // Thin horizon line the tiles sit on.
         float hy = horizon(b);
-        c.drawRect(b.left, hy, b.right, hy + Math.max(1f, 1.5f * s), horizon);
+        if (line) c.drawRect(b.left, hy, b.right, hy + Math.max(1f, 1.5f * s), horizon);
     }
 
     @Override public void setAlpha(int a) {}

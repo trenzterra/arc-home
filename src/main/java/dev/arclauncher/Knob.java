@@ -92,22 +92,6 @@ final class Knob {
         sp(c).edit().putString(KEY_SYU, b.toString()).apply();
     }
 
-    private static int lastAction = NONE;
-    private static long lastActionAt;
-
-    /**
-     * Some units report one knob click twice at practically the same moment. Returns false for a repeat
-     * of the same action within 20 ms, which is far shorter than the gap between real clicks even when
-     * the knob is spun fast (90 ms used to swallow quick turns).
-     */
-    static boolean debounce(int action) {
-        long now = android.os.SystemClock.uptimeMillis();
-        boolean repeat = action == lastAction && now - lastActionAt < 20;
-        lastAction = action;
-        lastActionAt = now;
-        return !repeat;
-    }
-
     static boolean invertScroll(Context c) {
         return sp(c).getBoolean(KEY_INVERT, false);
     }
