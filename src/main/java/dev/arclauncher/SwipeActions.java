@@ -12,7 +12,7 @@ import java.util.List;
 /** What each swipe-bar gesture does. Stored per gesture; an app is stored as "app:<component>". */
 final class SwipeActions {
     static final String[] GESTURES = {"left", "right", "up", "down", "tap", "hold"};
-    static final String[] GESTURE_NAMES = {"Flick left", "Flick right", "Flick up", "Flick down", "Tap", "Hold (without dragging)"};
+    static final String[] GESTURE_NAMES = {"Flick left", "Flick right", "Flick up", "Flick down", "Tap", "Hold"};
 
     static final String NONE = "none", HOME = "home", NEXT = "next", PREV = "prev",
             VOLUME = "volume", VOL_UP = "vol_up", VOL_DOWN = "vol_down", MUTE = "mute", ALL_APPS = "all_apps";

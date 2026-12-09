@@ -129,7 +129,7 @@ public class GestureBarService extends Service {
 
     /**
      * A floating circle, like a phone's assistive button. Tap or flick it for the chosen actions.
-     * Hold it until it grows, then drag to move it; let go without dragging to run the Hold action.
+     * Holding runs the Hold action at 0.5 s; keep holding to 1.5 s and it grows so you can drag it.
      */
     private final class BubbleView extends View {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -137,7 +137,17 @@ public class GestureBarService extends Service {
         private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float downX, downY;
         private int startX, startY;
-        private boolean moving, dragged;
+        private boolean moving, dragged, held;
+        /** Fires the Hold action as soon as the hold threshold is reached, while the finger is still down. */
+        private final Runnable armHold = new Runnable() {
+            @Override
+            public void run() {
+                held = true;
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                SwipeActions.run(getContext(), "hold");
+                postDelayed(armMove, 1000); // keep holding to pick the button up and move it
+            }
+        };
         private final Runnable armMove = new Runnable() {
             @Override
             public void run() {
@@ -178,10 +188,15 @@ public class GestureBarService extends Service {
                     startY = lp.y;
                     moving = false;
                     dragged = false;
+                    held = false;
                     setPressed(true);
                     setAlpha(1f); // solid while your finger is on it
                     invalidate();
-                    postDelayed(armMove, 500);
+                    if (SwipeActions.NONE.equals(SwipeActions.get(getContext(), "hold"))) {
+                        postDelayed(armMove, 500); // no Hold action: holding just picks the button up
+                    } else {
+                        postDelayed(armHold, 500);
+                    }
                     return true;
                 case MotionEvent.ACTION_MOVE: {
                     float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
@@ -195,11 +210,13 @@ public class GestureBarService extends Service {
                         } catch (RuntimeException ignored) {
                         }
                     } else if (Math.abs(dx) > Ui.px(c, 12) || Math.abs(dy) > Ui.px(c, 12)) {
-                        removeCallbacks(armMove); // it's a flick, not a hold
+                        removeCallbacks(armHold); // it's a flick, not a hold
+                        removeCallbacks(armMove);
                     }
                     return true;
                 }
                 case MotionEvent.ACTION_UP: {
+                    removeCallbacks(armHold);
                     removeCallbacks(armMove);
                     setPressed(false);
                     setAlpha(idleAlpha());
@@ -210,9 +227,9 @@ public class GestureBarService extends Service {
                         if (dragged) {
                             getSharedPreferences("swipe_bar", MODE_PRIVATE).edit()
                                     .putInt("bubble_x", lp.x).putInt("bubble_y", lp.y).apply();
-                        } else {
-                            SwipeActions.run(c, "hold");
                         }
+                    } else if (held) {
+                        // Hold already ran when the threshold was reached.
                     } else if (Math.abs(dx) > t || Math.abs(dy) > t) {
                         if (Math.abs(dx) > Math.abs(dy)) SwipeActions.run(c, dx < 0 ? "left" : "right");
                         else SwipeActions.run(c, dy < 0 ? "up" : "down");
@@ -223,6 +240,7 @@ public class GestureBarService extends Service {
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL:
+                    removeCallbacks(armHold);
                     removeCallbacks(armMove);
                     setAlpha(idleAlpha());
                     moving = false;

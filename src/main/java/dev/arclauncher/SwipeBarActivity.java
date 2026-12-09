@@ -59,7 +59,7 @@ public class SwipeBarActivity extends Activity implements SyuKeys.Target {
         top.addView(done, dlp);
         root.addView(top);
 
-        TextView sub = Ui.text(this, "A round button that floats on top of every app. Hold it until it grows, then drag it anywhere. Choose what each gesture on it does.", 22, Ui.TEXT_DIM, false);
+        TextView sub = Ui.text(this, "A round button that floats on top of every app. To move it, keep holding until it grows, then drag it anywhere. Choose what each gesture on it does.", 22, Ui.TEXT_DIM, false);
         sub.setPadding(0, Ui.px(this, 12), 0, Ui.px(this, 16));
         root.addView(sub);
 
