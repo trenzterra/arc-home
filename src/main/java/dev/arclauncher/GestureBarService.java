@@ -107,28 +107,19 @@ public class GestureBarService extends Service {
         card.setBackground(Ui.pill(0xF01C2128, Ui.LINE, Ui.px(c, 1), Ui.px(c, 28)));
         card.setClickable(true); // touches on the card don't close it
 
-        // Volume: the unit keeps volume in its own sound module. Slider + level, and - / + (hold to repeat).
+        // Volume: the unit keeps volume in its own sound module and only takes up/down steps, so it's
+        // three big round buttons: - (hold to repeat), mute, + (hold to repeat).
         android.widget.LinearLayout vhead = new android.widget.LinearLayout(c);
         vhead.setGravity(Gravity.CENTER_VERTICAL);
         vhead.addView(Ui.text(c, "Volume", 24, Ui.TEXT_DIM, false), new android.widget.LinearLayout.LayoutParams(0, -2, 1f));
-        final android.widget.TextView level = Ui.text(c, "", 34, Ui.TEXT, true);
+        final android.widget.TextView level = Ui.text(c, "", 30, Ui.TEXT, true);
         vhead.addView(level);
         card.addView(vhead);
-        final ArcSlider vs = new ArcSlider(c, accent);
-        vs.setMax(SyuVolume.max());
-        vs.setValue(SyuVolume.known() ? SyuVolume.level : SyuVolume.max() / 2);
-        final int[] moved = {0};
         final Runnable showLevel = new Runnable() {
             @Override
             public void run() {
-                vs.setMax(SyuVolume.max());
-                if (SyuVolume.known()) {
-                    level.setText(SyuVolume.muted ? "Muted" : String.valueOf(SyuVolume.level));
-                    vs.setValue(SyuVolume.level);
-                } else {
-                    // Level unknown: show how far you've moved it instead.
-                    level.setText(moved[0] == 0 ? "\u2013" : (moved[0] > 0 ? "+" : "") + moved[0]);
-                }
+                // Only some units report their level; show it when we have it.
+                level.setText(!SyuVolume.known() ? "" : SyuVolume.muted ? "Muted" : String.valueOf(SyuVolume.level));
             }
         };
         showLevel.run();
@@ -138,28 +129,14 @@ public class GestureBarService extends Service {
                 showLevel.run();
             }
         });
-        // Each notch the slider moves sends one volume step, so it works even when the level isn't known.
-        vs.setListener(new ArcSlider.Listener() {
-            @Override
-            public void onChange(int value, int delta) {
-                touchedControls();
-                moved[0] += delta;
-                SyuVolume.nudge(c, delta);
-                if (SyuVolume.known()) level.setText(String.valueOf(SyuVolume.level));
-                else level.setText((moved[0] > 0 ? "+" : "") + moved[0]);
-            }
-        });
-        SyuKeys.readVolume(c); // ask the unit for the current level
+        SyuKeys.readVolume(c);
         android.widget.LinearLayout vol = new android.widget.LinearLayout(c);
-        vol.setGravity(Gravity.CENTER_VERTICAL);
-        vol.setPadding(0, Ui.px(c, 6), 0, Ui.px(c, 22));
-        vol.addView(repeatButton(c, "\u2212", SwipeActions.VOL_DOWN, accent), big(c));
-        android.widget.LinearLayout.LayoutParams vslp = new android.widget.LinearLayout.LayoutParams(0, Ui.px(c, 72), 1f);
-        vol.addView(vs, vslp);
-        vol.addView(repeatButton(c, "+", SwipeActions.VOL_UP, accent), big(c));
-        android.widget.TextView mute = Ui.button(c, "\u00D7", accent);
+        vol.setGravity(Gravity.CENTER);
+        vol.setPadding(0, Ui.px(c, 14), 0, Ui.px(c, 26));
+        int big = Ui.px(c, 104);
+        vol.addView(repeatButton(c, "\u2212", SwipeActions.VOL_DOWN, accent), new android.widget.LinearLayout.LayoutParams(big, big));
+        android.widget.TextView mute = roundButton(c, "\uD83D\uDD07", accent, false);
         mute.setTextSize(0, Ui.px(c, 34));
-        mute.setGravity(Gravity.CENTER);
         mute.setContentDescription("Mute");
         mute.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -168,10 +145,16 @@ public class GestureBarService extends Service {
                 SwipeActions.runAction(c, SwipeActions.MUTE);
             }
         });
-        android.widget.LinearLayout.LayoutParams mlp = big(c);
-        mlp.leftMargin = Ui.px(c, 12);
+        int small = Ui.px(c, 80);
+        android.widget.LinearLayout.LayoutParams mlp = new android.widget.LinearLayout.LayoutParams(small, small);
+        mlp.leftMargin = mlp.rightMargin = Ui.px(c, 44);
         vol.addView(mute, mlp);
+        vol.addView(repeatButton(c, "+", SwipeActions.VOL_UP, accent), new android.widget.LinearLayout.LayoutParams(big, big));
         card.addView(vol);
+        android.widget.TextView hint = Ui.text(c, "Hold \u2212 or + to keep going", 20, Ui.TEXT_DIM, false);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, 0, 0, Ui.px(c, 22));
+        card.addView(hint);
 
         // Brightness: Android's screen brightness (needs "Modify system settings").
         card.addView(Ui.text(c, "Brightness", 24, Ui.TEXT_DIM, false));
@@ -254,10 +237,32 @@ public class GestureBarService extends Service {
     }
 
     /** A button that runs `action` once when pressed and keeps repeating while held. */
-    private android.widget.TextView repeatButton(final Context c, String label, final String action, int accent) {
-        final android.widget.TextView b = Ui.button(c, label, accent);
-        b.setTextSize(0, Ui.px(c, 40));
+    /** A round button: dark disc with a thin ring; the ring and fill light up in the accent colour when pressed. */
+    private static android.widget.TextView roundButton(Context c, String label, int accent, boolean primary) {
+        android.widget.TextView b = new android.widget.TextView(c);
+        b.setText(label);
         b.setGravity(Gravity.CENTER);
+        b.setTextColor(0xFFFFFFFF);
+        b.setIncludeFontPadding(false);
+        b.setClickable(true);
+        android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, disc(c, Ui.withAlpha(accent, 0x70), accent, 4));
+        s.addState(new int[]{}, disc(c, primary ? 0xFF2A3038 : 0xFF22272E, primary ? Ui.withAlpha(accent, 0xC0) : 0x50FFFFFF, primary ? 3 : 2));
+        b.setBackground(s);
+        return b;
+    }
+
+    private static android.graphics.drawable.GradientDrawable disc(Context c, int fill, int stroke, int strokeW) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        g.setColor(fill);
+        g.setStroke(Ui.px(c, strokeW), stroke);
+        return g;
+    }
+
+    private android.widget.TextView repeatButton(final Context c, String label, final String action, int accent) {
+        final android.widget.TextView b = roundButton(c, label, accent, true);
+        b.setTextSize(0, Ui.px(c, 54));
         final Runnable repeat = new Runnable() {
             @Override
             public void run() {
