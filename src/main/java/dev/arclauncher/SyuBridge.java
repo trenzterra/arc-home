@@ -135,7 +135,7 @@ final class SyuBridge implements ServiceConnection {
                         if (modules[m] == null) modules[m] = getModule(m);
                         if (modules[m] == null) continue;
                         if (cbs[m] == null) cbs[m] = new Callback(m, gen);
-                        register(modules[m], cbs[m], p[1]);
+                        register(modules[m], cbs[m], p[1], m != KNOB_MODULE);
                         synchronized (registrations) {
                             registrations.add(new Object[]{modules[m], cbs[m], p[1]});
                         }
@@ -211,13 +211,14 @@ final class SyuBridge implements ServiceConnection {
         }
     }
 
-    private void register(IBinder module, Binder cb, int code) throws RemoteException {
+    /** replay: ask the unit to send the current value straight away (never for the knob, or it would move). */
+    private void register(IBinder module, Binder cb, int code, boolean replay) throws RemoteException {
         Parcel data = Parcel.obtain(), reply = Parcel.obtain();
         try {
             data.writeInterfaceToken(MODULE);
             data.writeStrongBinder(cb);
             data.writeInt(code);
-            data.writeInt(0); // don't replay the current value
+            data.writeInt(replay ? 1 : 0);
             module.transact(3, data, reply, 0);
         } finally {
             data.recycle();
