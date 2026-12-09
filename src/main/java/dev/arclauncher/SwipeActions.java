@@ -16,15 +16,15 @@ final class SwipeActions {
 
     static final String NONE = "none", HOME = "home", NEXT = "next", PREV = "prev",
             VOLUME = "volume", VOL_UP = "vol_up", VOL_DOWN = "vol_down", MUTE = "mute", ALL_APPS = "all_apps",
-            LAST_APP = "last_app", OPEN_APPS = "open_apps", BACK = "back", MENU = "menu";
+            LAST_APP = "last_app", OPEN_APPS = "open_apps", BACK = "back", MENU = "menu", CONTROLS = "controls";
     /** Fixed actions offered in the picker, in order; "Open an app…" is added after these. */
-    static final String[] ACTIONS = {MENU, HOME, BACK, LAST_APP, OPEN_APPS, NEXT, PREV, VOLUME, VOL_UP, VOL_DOWN, MUTE, ALL_APPS, NONE};
-    static final String[] ACTION_NAMES = {"Quick menu (ring of shortcuts)", "Go home", "Back", "Switch to last app", "Show open apps (task view)", "Next home screen app", "Previous home screen app",
+    static final String[] ACTIONS = {MENU, CONTROLS, HOME, BACK, LAST_APP, OPEN_APPS, NEXT, PREV, VOLUME, VOL_UP, VOL_DOWN, MUTE, ALL_APPS, NONE};
+    static final String[] ACTION_NAMES = {"Quick menu (ring of shortcuts)", "Volume & brightness panel", "Go home", "Back", "Switch to last app", "Show open apps (task view)", "Next home screen app", "Previous home screen app",
             "Show volume controls", "Volume up", "Volume down", "Mute / unmute", "All apps", "Do nothing"};
     /** Short names and symbols for the quick menu ring. */
-    static final String[] SHORT_NAMES = {"Menu", "Home", "Back", "Last app", "Open apps", "Next", "Previous",
+    static final String[] SHORT_NAMES = {"Menu", "Vol / light", "Home", "Back", "Last app", "Open apps", "Next", "Previous",
             "Volume", "Vol +", "Vol \u2212", "Mute", "All apps", ""};
-    static final String[] GLYPHS = {"\u2630", "\u2302", "\u21A9", "\u21C4", "\u2750", "\u00BB", "\u00AB",
+    static final String[] GLYPHS = {"\u2630", "\u263C", "\u2302", "\u21A9", "\u21C4", "\u2750", "\u00BB", "\u00AB",
             "\u266A", "+", "\u2212", "\u00D7", "", ""};
     static final int MAX_RING = 8;
 
@@ -98,7 +98,7 @@ final class SwipeActions {
             out.add(BACK);
             out.add(LAST_APP);
             out.add(OPEN_APPS);
-            out.add(MUTE);
+            out.add(CONTROLS);
             for (AppEntry e : Apps.homeEntries(c)) {
                 if (out.size() >= MAX_RING) break;
                 out.add("app:" + e.key());
@@ -156,6 +156,7 @@ final class SwipeActions {
         switch (a) {
             case NONE: return;
             case MENU: GestureBarService.showRing(c); return;
+            case CONTROLS: GestureBarService.showControls(c); return;
             case HOME: goHome(c); return;
             case NEXT: step(c, 1); return;
             case PREV: step(c, -1); return;

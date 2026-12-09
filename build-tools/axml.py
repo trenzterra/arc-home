@@ -49,6 +49,7 @@ MANIFEST = ("manifest",
         ("uses-permission", {"name": s("android.permission.SYSTEM_ALERT_WINDOW")}, []),
         ("uses-permission", {"name": s("android.permission.FOREGROUND_SERVICE")}, []),
         ("uses-permission", {"name": s("android.permission.PACKAGE_USAGE_STATS")}, []),
+        ("uses-permission", {"name": s("android.permission.WRITE_SETTINGS")}, []),
         ("queries", {}, [("package", {"name": s("com.syu.ms")}, []), ("intent", {}, [
             ("action", {"name": s("android.intent.action.MAIN")}, []),
             ("category", {"name": s("android.intent.category.LAUNCHER")}, []),

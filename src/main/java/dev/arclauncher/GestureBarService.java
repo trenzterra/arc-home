@@ -53,12 +53,195 @@ public class GestureBarService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         rl.gravity = Gravity.TOP | Gravity.LEFT;
+        anywhere(rl);
         ring = new RingView(this, items, lp.x + lp.width / 2f, lp.y + lp.height / 2f);
         try {
             wm.addView(ring, rl);
         } catch (RuntimeException e) {
             ring = null;
         }
+    }
+
+    // ---- volume & brightness panel ----
+
+    private View panel;
+
+    static void showControls(Context c) {
+        if (instance == null || instance.bar == null) {
+            android.widget.Toast.makeText(c, "Turn on the floating button to use quick controls", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        instance.openControls();
+    }
+
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable autoClose = new Runnable() {
+        @Override
+        public void run() {
+            closeControls();
+        }
+    };
+
+    private void touchedControls() {
+        handler.removeCallbacks(autoClose);
+        handler.postDelayed(autoClose, 8000);
+    }
+
+    private void openControls() {
+        closeRing();
+        closeControls();
+        final Context c = this;
+        int accent = Prefs.accent(c);
+        android.widget.FrameLayout shade = new android.widget.FrameLayout(c) {
+            @Override
+            public boolean onTouchEvent(MotionEvent e) {
+                if (e.getActionMasked() == MotionEvent.ACTION_UP) closeControls();
+                return true; // tap outside the card closes it
+            }
+        };
+        shade.setBackgroundColor(0x80000000);
+        android.widget.LinearLayout card = new android.widget.LinearLayout(c);
+        card.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int p = Ui.px(c, 28);
+        card.setPadding(p, p, p, p);
+        card.setBackground(Ui.pill(0xF01C2128, Ui.LINE, Ui.px(c, 1), Ui.px(c, 28)));
+        card.setClickable(true); // touches on the card don't close it
+
+        // Volume: the unit keeps volume in its own sound module, so - / + step it (hold to repeat).
+        card.addView(Ui.text(c, "Volume", 24, Ui.TEXT_DIM, false));
+        android.widget.LinearLayout vol = new android.widget.LinearLayout(c);
+        vol.setGravity(Gravity.CENTER_VERTICAL);
+        vol.setPadding(0, Ui.px(c, 10), 0, Ui.px(c, 24));
+        vol.addView(repeatButton(c, "\u2212", SwipeActions.VOL_DOWN, accent), big(c));
+        android.widget.TextView mute = Ui.button(c, "Mute", accent);
+        mute.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                touchedControls();
+                SwipeActions.runAction(c, SwipeActions.MUTE);
+            }
+        });
+        android.widget.LinearLayout.LayoutParams mlp = new android.widget.LinearLayout.LayoutParams(0, Ui.px(c, 84), 1f);
+        mlp.leftMargin = mlp.rightMargin = Ui.px(c, 14);
+        vol.addView(mute, mlp);
+        vol.addView(repeatButton(c, "+", SwipeActions.VOL_UP, accent), big(c));
+        card.addView(vol);
+
+        // Brightness: Android's screen brightness (needs "Modify system settings").
+        card.addView(Ui.text(c, "Brightness", 24, Ui.TEXT_DIM, false));
+        if (Settings.System.canWrite(c)) {
+            android.widget.LinearLayout br = new android.widget.LinearLayout(c);
+            br.setGravity(Gravity.CENTER_VERTICAL);
+            br.setPadding(0, Ui.px(c, 10), 0, 0);
+            br.addView(Ui.text(c, "\u263C", 30, Ui.TEXT_DIM, false));
+            android.widget.SeekBar sb = new android.widget.SeekBar(c);
+            sb.setMax(255);
+            sb.setProgress(Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128));
+            sb.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
+            sb.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));
+            sb.setMinimumHeight(Ui.px(c, 64));
+            sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(android.widget.SeekBar s, int v, boolean fromUser) {
+                    if (!fromUser) return;
+                    touchedControls();
+                    try {
+                        Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE,
+                                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                        Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, Math.max(1, v));
+                    } catch (RuntimeException ignored) {
+                    }
+                }
+                @Override public void onStartTrackingTouch(android.widget.SeekBar s) { touchedControls(); }
+                @Override public void onStopTrackingTouch(android.widget.SeekBar s) { touchedControls(); }
+            });
+            br.addView(sb, new android.widget.LinearLayout.LayoutParams(0, Ui.px(c, 64), 1f));
+            br.addView(Ui.text(c, "\u2600", 38, Ui.TEXT, false));
+            card.addView(br);
+        } else {
+            android.widget.TextView allow = Ui.button(c, "Allow brightness control", accent);
+            allow.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    closeControls();
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                                android.net.Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        android.widget.Toast.makeText(c, "Turn on \u201cModify system settings\u201d for Arc Home", android.widget.Toast.LENGTH_LONG).show();
+                    } catch (RuntimeException e) {
+                        android.widget.Toast.makeText(c, "Couldn't open the permission screen", android.widget.Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+            android.widget.LinearLayout.LayoutParams alp = new android.widget.LinearLayout.LayoutParams(-1, -2);
+            alp.topMargin = Ui.px(c, 10);
+            card.addView(allow, alp);
+        }
+
+        android.widget.FrameLayout.LayoutParams clp = new android.widget.FrameLayout.LayoutParams(Ui.px(c, 560), -2, Gravity.CENTER);
+        shade.addView(card, clp);
+        WindowManager.LayoutParams pl = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+        anywhere(pl);
+        panel = shade;
+        try {
+            wm.addView(panel, pl);
+            touchedControls();
+        } catch (RuntimeException e) {
+            panel = null;
+        }
+    }
+
+    private static android.widget.LinearLayout.LayoutParams big(Context c) {
+        return new android.widget.LinearLayout.LayoutParams(Ui.px(c, 110), Ui.px(c, 84));
+    }
+
+    /** A button that runs `action` once when pressed and keeps repeating while held. */
+    private android.widget.TextView repeatButton(final Context c, String label, final String action, int accent) {
+        final android.widget.TextView b = Ui.button(c, label, accent);
+        b.setTextSize(0, Ui.px(c, 40));
+        b.setGravity(Gravity.CENTER);
+        final Runnable repeat = new Runnable() {
+            @Override
+            public void run() {
+                SwipeActions.runAction(c, action);
+                touchedControls();
+                b.postDelayed(this, 180);
+            }
+        };
+        b.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        v.setPressed(true);
+                        SwipeActions.runAction(c, action);
+                        touchedControls();
+                        v.postDelayed(repeat, 450);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        v.setPressed(false);
+                        v.removeCallbacks(repeat);
+                        return true;
+                }
+                return true;
+            }
+        });
+        return b;
+    }
+
+    private void closeControls() {
+        handler.removeCallbacks(autoClose);
+        if (panel == null) return;
+        try {
+            wm.removeView(panel);
+        } catch (RuntimeException ignored) {
+        }
+        panel = null;
     }
 
     private void closeRing() {
@@ -107,10 +290,11 @@ public class GestureBarService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.LEFT;
-        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        anywhere(lp);
+        android.graphics.Point scr = screen();
         android.content.SharedPreferences sp = getSharedPreferences("swipe_bar", MODE_PRIVATE);
-        lp.x = sp.getInt("bubble_x", dm.widthPixels - size - Ui.px(this, 24));
-        lp.y = sp.getInt("bubble_y", dm.heightPixels / 2 - size / 2);
+        lp.x = sp.getInt("bubble_x", scr.x - size - Ui.px(this, 24));
+        lp.y = sp.getInt("bubble_y", scr.y / 2 - size / 2);
         clamp();
         bar = new BubbleView(this);
         bar.setAlpha(idleAlpha());
@@ -135,9 +319,26 @@ public class GestureBarService extends Service {
     }
 
     private void clamp() {
-        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        lp.x = Math.max(0, Math.min(dm.widthPixels - lp.width, lp.x));
-        lp.y = Math.max(0, Math.min(dm.heightPixels - lp.height, lp.y));
+        android.graphics.Point s = screen();
+        lp.x = Math.max(0, Math.min(s.x - lp.width, lp.x));
+        lp.y = Math.max(0, Math.min(s.y - lp.height, lp.y));
+    }
+
+    /** The whole screen, including any area the unit's own bars take up. */
+    private android.graphics.Point screen() {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Rect b = wm.getMaximumWindowMetrics().getBounds();
+            return new android.graphics.Point(b.width(), b.height());
+        }
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        wm.getDefaultDisplay().getRealMetrics(dm);
+        return new android.graphics.Point(dm.widthPixels, dm.heightPixels);
+    }
+
+    /** Overlay windows may cover the system bars: otherwise Android keeps them clear of the bars. */
+    private static void anywhere(WindowManager.LayoutParams p) {
+        p.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
+        if (android.os.Build.VERSION.SDK_INT >= 30) p.setFitInsetsTypes(0);
     }
 
     @Override
@@ -149,6 +350,7 @@ public class GestureBarService extends Service {
     public void onDestroy() {
         if (instance == this) instance = null;
         closeRing();
+        closeControls();
         if (bar != null) {
             try {
                 wm.removeView(bar);
@@ -300,10 +502,10 @@ public class GestureBarService extends Service {
             float u = Ui.scale(c);
             itemR = 46 * u;
             float r = Math.max(150 * u, itemR * 2.5f * n / (float) (2 * Math.PI));
-            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            android.graphics.Point scr = screen();
             float m = r + itemR + 34 * u; // keep the whole ring, labels included, on screen
-            cx = Math.max(m, Math.min(dm.widthPixels - m, bx));
-            cy = Math.max(r + itemR + 8 * u, Math.min(dm.heightPixels - m, by));
+            cx = Math.max(m, Math.min(scr.x - m, bx));
+            cy = Math.max(r + itemR + 8 * u, Math.min(scr.y - m, by));
             ix = new float[n];
             iy = new float[n];
             icons = new android.graphics.drawable.Drawable[n];

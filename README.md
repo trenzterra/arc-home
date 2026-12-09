@@ -23,9 +23,11 @@ Customise > **Floating button** turns on a round button that floats on top of ev
 other apps"). Hold it until it grows, then drag it anywhere; it remembers where you put it. Letting go without dragging runs the Hold action. Choose what each
 gesture does: flick left/right/up/down, tap, hold without dragging. Size (small to extra large) and transparency (solid to faint, solid while touched) are adjustable. Actions: go home, back, switch to last app, show open apps (system task view), next/previous home
 screen app, volume up/down, mute, show volume, all apps, quick menu, open a chosen app, or nothing.
-Defaults: left = next app, right = previous app, up = volume up, down = volume down, tap = home, hold = quick menu.
+Defaults: left = next app, right = previous app, up = volume up, down = volume down, tap = home, hold = quick menu. The button can be dragged right up to every screen edge, over the unit's own bars.
 
 **Quick menu:** an action that opens a ring of up to 8 shortcuts around the button (home, back, last app, open apps, mute and your first home screen apps by default). Tap one to run it, tap elsewhere to close. Edit the ring under Floating button > Quick menu items.
+
+**Volume & brightness panel:** an action (in the quick menu by default) that opens a card with volume −/mute/+ (hold to repeat; uses the unit's sound module) and a brightness slider (Android screen brightness; needs "Modify system settings", which the panel offers to open). Closes after 8 s or when you tap outside it.
 On FYT/UIS units volume goes through the unit's sound module (com.syu.ms module 4, command 0:
 -1 up, -2 down, -5 mute toggle, -6 show), because Android's own volume doesn't reach the amplifier.
 
