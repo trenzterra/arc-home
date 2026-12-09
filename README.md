@@ -27,7 +27,7 @@ Defaults: left = next app, right = previous app, up = volume up, down = volume d
 
 **Quick menu:** an action that opens a ring of up to 8 shortcuts around the button (home, back, last app, open apps, mute and your first home screen apps by default). Tap one to run it, tap elsewhere to close. Edit the ring under Floating button > Quick menu items.
 
-**Volume & brightness panel:** an action (in the quick menu by default) that opens a card with volume −/mute/+ (hold to repeat; uses the unit's sound module) and a brightness slider (Android screen brightness; needs "Modify system settings", which the panel offers to open). Closes after 8 s or when you tap outside it.
+**Volume & brightness panel:** an action (in the quick menu by default) that opens a card beside the floating button: the unit's current volume (read from its sound module, update codes 2 = level and 3 = mute), a volume slider (stepped one level at a time until it gets there), −/+ (hold to repeat) and mute, plus a brightness slider (Android screen brightness; needs "Modify system settings", which the panel offers to open). Closes after 8 s or when you tap outside it.
 On FYT/UIS units volume goes through the unit's sound module (com.syu.ms module 4, command 0:
 -1 up, -2 down, -5 mute toggle, -6 show), because Android's own volume doesn't reach the amplifier.
 

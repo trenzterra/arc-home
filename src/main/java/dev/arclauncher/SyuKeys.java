@@ -42,11 +42,19 @@ final class SyuKeys implements SyuBridge.Listener {
         bridge.disconnect();
         connectedFor = key;
         status = "Connecting…";
-        if (!map.isEmpty()) bridge.connect(SyuBridge.pairsFor(map.keySet()));
+        java.util.List<int[]> pairs = SyuBridge.pairsFor(map.keySet());
+        // Also follow the unit's volume and mute for the volume panel.
+        pairs.add(new int[]{SyuVolume.MODULE, SyuVolume.U_LEVEL});
+        pairs.add(new int[]{SyuVolume.MODULE, SyuVolume.U_MUTE});
+        bridge.connect(pairs);
     }
 
     @Override
     public void onSyuUpdate(int module, int code, int[] ints, String[] strings) {
+        if (module == SyuVolume.MODULE) {
+            SyuVolume.onUpdate(code, ints);
+            return;
+        }
         if (map == null) return;
         String time = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
         lastSignal = module + "/" + code + " " + java.util.Arrays.toString(ints) + " at " + time;

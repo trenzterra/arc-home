@@ -167,11 +167,13 @@ final class SwipeActions {
                     am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI);
                 return;
             case VOL_UP:
-                if (!SyuKeys.command(c, 4, 0, new int[]{-1}))
+                if (SyuVolume.known()) SyuVolume.step(c, true);
+                else if (!SyuKeys.command(c, 4, 0, new int[]{-1}))
                     am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
                 return;
             case VOL_DOWN:
-                if (!SyuKeys.command(c, 4, 0, new int[]{-2}))
+                if (SyuVolume.known()) SyuVolume.step(c, false);
+                else if (!SyuKeys.command(c, 4, 0, new int[]{-2}))
                     am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
                 return;
             case MUTE:

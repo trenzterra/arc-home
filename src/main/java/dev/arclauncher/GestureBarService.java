@@ -107,13 +107,61 @@ public class GestureBarService extends Service {
         card.setBackground(Ui.pill(0xF01C2128, Ui.LINE, Ui.px(c, 1), Ui.px(c, 28)));
         card.setClickable(true); // touches on the card don't close it
 
-        // Volume: the unit keeps volume in its own sound module, so - / + step it (hold to repeat).
-        card.addView(Ui.text(c, "Volume", 24, Ui.TEXT_DIM, false));
+        // Volume: the unit keeps volume in its own sound module. Slider + level, and - / + (hold to repeat).
+        android.widget.LinearLayout vhead = new android.widget.LinearLayout(c);
+        vhead.setGravity(Gravity.CENTER_VERTICAL);
+        vhead.addView(Ui.text(c, "Volume", 24, Ui.TEXT_DIM, false), new android.widget.LinearLayout.LayoutParams(0, -2, 1f));
+        final android.widget.TextView level = Ui.text(c, "", 34, Ui.TEXT, true);
+        vhead.addView(level);
+        card.addView(vhead);
+        final android.widget.SeekBar vs = new android.widget.SeekBar(c);
+        vs.setMax(SyuVolume.max());
+        vs.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
+        vs.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));
+        final boolean[] dragging = {false};
+        final Runnable showLevel = new Runnable() {
+            @Override
+            public void run() {
+                if (!SyuVolume.known()) {
+                    level.setText("\u2013");
+                    vs.setEnabled(false);
+                    return;
+                }
+                vs.setEnabled(true);
+                vs.setMax(SyuVolume.max());
+                level.setText(SyuVolume.muted ? "Muted" : String.valueOf(SyuVolume.level));
+                if (!dragging[0]) vs.setProgress(SyuVolume.level);
+            }
+        };
+        showLevel.run();
+        SyuVolume.setListener(new SyuVolume.Listener() {
+            @Override
+            public void onVolume(int l, boolean m) {
+                showLevel.run();
+            }
+        });
+        vs.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar s, int v, boolean fromUser) {
+                if (!fromUser) return;
+                touchedControls();
+                level.setText(String.valueOf(v));
+                SyuVolume.set(c, v);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { dragging[0] = true; touchedControls(); }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { dragging[0] = false; touchedControls(); }
+        });
         android.widget.LinearLayout vol = new android.widget.LinearLayout(c);
         vol.setGravity(Gravity.CENTER_VERTICAL);
-        vol.setPadding(0, Ui.px(c, 10), 0, Ui.px(c, 24));
+        vol.setPadding(0, Ui.px(c, 6), 0, Ui.px(c, 22));
         vol.addView(repeatButton(c, "\u2212", SwipeActions.VOL_DOWN, accent), big(c));
-        android.widget.TextView mute = Ui.button(c, "Mute", accent);
+        android.widget.LinearLayout.LayoutParams vslp = new android.widget.LinearLayout.LayoutParams(0, Ui.px(c, 72), 1f);
+        vol.addView(vs, vslp);
+        vol.addView(repeatButton(c, "+", SwipeActions.VOL_UP, accent), big(c));
+        android.widget.TextView mute = Ui.button(c, "\u00D7", accent);
+        mute.setTextSize(0, Ui.px(c, 34));
+        mute.setGravity(Gravity.CENTER);
+        mute.setContentDescription("Mute");
         mute.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -121,10 +169,9 @@ public class GestureBarService extends Service {
                 SwipeActions.runAction(c, SwipeActions.MUTE);
             }
         });
-        android.widget.LinearLayout.LayoutParams mlp = new android.widget.LinearLayout.LayoutParams(0, Ui.px(c, 84), 1f);
-        mlp.leftMargin = mlp.rightMargin = Ui.px(c, 14);
+        android.widget.LinearLayout.LayoutParams mlp = big(c);
+        mlp.leftMargin = Ui.px(c, 12);
         vol.addView(mute, mlp);
-        vol.addView(repeatButton(c, "+", SwipeActions.VOL_UP, accent), big(c));
         card.addView(vol);
 
         // Brightness: Android's screen brightness (needs "Modify system settings").
@@ -178,7 +225,21 @@ public class GestureBarService extends Service {
             card.addView(allow, alp);
         }
 
-        android.widget.FrameLayout.LayoutParams clp = new android.widget.FrameLayout.LayoutParams(Ui.px(c, 560), -2, Gravity.CENTER);
+        // Put the card beside the floating button (on whichever side has room), within easy reach.
+        int cw = Ui.px(c, 620);
+        card.measure(View.MeasureSpec.makeMeasureSpec(cw, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        int ch = card.getMeasuredHeight();
+        android.graphics.Point scr = screen();
+        int gap = Ui.px(c, 16);
+        int bx = lp.x, by = lp.y, bw = lp.width;
+        int x = bx + bw / 2 > scr.x / 2 ? bx - gap - cw : bx + bw + gap;
+        if (x < gap) x = gap;
+        if (x + cw > scr.x - gap) x = scr.x - gap - cw;
+        int y = by + lp.height / 2 - ch / 2;
+        y = Math.max(gap, Math.min(scr.y - gap - ch, y));
+        android.widget.FrameLayout.LayoutParams clp = new android.widget.FrameLayout.LayoutParams(cw, -2, Gravity.TOP | Gravity.LEFT);
+        clp.leftMargin = x;
+        clp.topMargin = y;
         shade.addView(card, clp);
         WindowManager.LayoutParams pl = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
@@ -196,7 +257,7 @@ public class GestureBarService extends Service {
     }
 
     private static android.widget.LinearLayout.LayoutParams big(Context c) {
-        return new android.widget.LinearLayout.LayoutParams(Ui.px(c, 110), Ui.px(c, 84));
+        return new android.widget.LinearLayout.LayoutParams(Ui.px(c, 84), Ui.px(c, 84));
     }
 
     /** A button that runs `action` once when pressed and keeps repeating while held. */
@@ -236,6 +297,7 @@ public class GestureBarService extends Service {
 
     private void closeControls() {
         handler.removeCallbacks(autoClose);
+        SyuVolume.setListener(null);
         if (panel == null) return;
         try {
             wm.removeView(panel);
@@ -274,6 +336,7 @@ public class GestureBarService extends Service {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        SyuKeys.ensure(this); // follows the unit's volume for the quick controls
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Floating button", NotificationManager.IMPORTANCE_MIN));
         Notification n = new Notification.Builder(this, CHANNEL)
@@ -489,7 +552,7 @@ public class GestureBarService extends Service {
         private final java.util.List<String> items;
         private final android.graphics.drawable.Drawable[] icons;
         private final float[] ix, iy;
-        private final float cx, cy, itemR;
+        private final float cx, cy, itemR, labelW;
         private final Paint dim = new Paint(), disc = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final android.text.TextPaint label = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG), glyph = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
         private float open = 0f;
@@ -500,12 +563,15 @@ public class GestureBarService extends Service {
             this.items = items;
             int n = items.size();
             float u = Ui.scale(c);
-            itemR = 46 * u;
-            float r = Math.max(150 * u, itemR * 2.5f * n / (float) (2 * Math.PI));
+            itemR = 54 * u;
+            labelW = 150 * u;
+            // Big enough that neighbouring labels never touch.
+            float r = Math.max(200 * u, (labelW + 16 * u) * n / (float) (2 * Math.PI));
             android.graphics.Point scr = screen();
-            float m = r + itemR + 34 * u; // keep the whole ring, labels included, on screen
-            cx = Math.max(m, Math.min(scr.x - m, bx));
-            cy = Math.max(r + itemR + 8 * u, Math.min(scr.y - m, by));
+            float mx = r + Math.max(itemR, labelW / 2f) + 8 * u; // keep the whole ring, labels included, on screen
+            float my = r + itemR + 40 * u;
+            cx = Math.max(mx, Math.min(scr.x - mx, bx));
+            cy = Math.max(r + itemR + 8 * u, Math.min(scr.y - my, by));
             ix = new float[n];
             iy = new float[n];
             icons = new android.graphics.drawable.Drawable[n];
@@ -522,10 +588,10 @@ public class GestureBarService extends Service {
             edge.setStrokeWidth(3 * u);
             edge.setColor(accent);
             label.setTextAlign(Paint.Align.CENTER);
-            label.setTextSize(20 * u);
+            label.setTextSize(23 * u);
             label.setColor(0xFFE8ECF1);
             glyph.setTextAlign(Paint.Align.CENTER);
-            glyph.setTextSize(44 * u);
+            glyph.setTextSize(50 * u);
             glyph.setColor(0xFFFFFFFF);
             android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
             va.setDuration(180);
@@ -552,7 +618,7 @@ public class GestureBarService extends Service {
             c.drawCircle(cx, cy, 30 * u * open, disc);
             glyph.setTextSize(30 * u);
             c.drawText("\u00D7", cx, cy + 10 * u, glyph);
-            glyph.setTextSize(44 * u);
+            glyph.setTextSize(50 * u);
             for (int i = 0; i < items.size(); i++) {
                 float x = cx + (ix[i] - cx) * open, y = cy + (iy[i] - cy) * open;
                 float r = itemR * (i == pressed ? 1.08f : 1f) * (0.5f + 0.5f * open);
@@ -563,12 +629,12 @@ public class GestureBarService extends Service {
                     icons[i].setBounds(Math.round(x) - h, Math.round(y) - h, Math.round(x) + h, Math.round(y) + h);
                     icons[i].draw(c);
                 } else {
-                    c.drawText(SwipeActions.glyph(items.get(i)), x, y + 15 * u, glyph);
+                    c.drawText(SwipeActions.glyph(items.get(i)), x, y + 17 * u, glyph);
                 }
                 String name = SwipeActions.shortName(getContext(), items.get(i));
-                CharSequence shown = android.text.TextUtils.ellipsize(name, label, itemR * 2.6f, android.text.TextUtils.TruncateAt.END);
+                CharSequence shown = android.text.TextUtils.ellipsize(name, label, labelW, android.text.TextUtils.TruncateAt.END);
                 label.setAlpha(Math.round(255 * open));
-                c.drawText(shown, 0, shown.length(), x, y + r + 24 * u, label);
+                c.drawText(shown, 0, shown.length(), x, y + r + 28 * u, label);
             }
         }
 
