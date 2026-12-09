@@ -12,6 +12,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.FrameLayout;
@@ -95,7 +96,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         LinearLayout.LayoutParams mid = new LinearLayout.LayoutParams(-1, 0, 1f);
         col.addView(scroller, mid);
         col.setClipChildren(false);
-        arcView = new ArcLayout(this);
+        arcView = new ArcLayout(this, accent);
         arcView.setPadding(pad, 0, pad, 0);
         arcView.setVisibility(View.GONE);
         col.addView(arcView, 2, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -190,6 +191,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         if (a != accent) {
             accent = a;
             backdrop.setAccent(a);
+            arcView.setAccent(a);
             builtSignature = ""; // force tiles to pick up the new colour
         }
         rebuild(false);
@@ -214,7 +216,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         switch (action) {
             case Knob.NEXT: move(1); break; // clockwise moves right
             case Knob.PREV: move(-1); break;
-            case Knob.FIRST: select(0, true); break;
+            case Knob.FIRST: select(homeIndex(), true); break;
             case Knob.SELECT: if (!tiles.isEmpty()) open(tiles.get(selected)); break;
             case Knob.MENU: if (tiles.isEmpty()) openEditor(); else showTileMenu(selected); break;
             default: break;
@@ -231,7 +233,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         super.onNewIntent(intent);
         // Home pressed while already home: close menus and go back to the first tile.
         if (menu != null && menu.isShowing()) menu.dismiss();
-        select(0, true);
+        select(homeIndex(), true);
     }
 
     @Override
@@ -253,7 +255,9 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         boolean arc = Prefs.arc(this);
         sig.append(arc ? "arc" : "row");
         if (!force && sig.toString().equals(builtSignature)) return;
+        boolean firstBuild = builtSignature.isEmpty();
         builtSignature = sig.toString();
+        boolean layoutChanged = arc != arcMode || firstBuild;
         arcMode = arc;
         scroller.setVisibility(arc ? View.GONE : View.VISIBLE);
         arcView.setVisibility(arc ? View.VISIBLE : View.GONE);
@@ -267,6 +271,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
         }
         addTile(new TileView(this, null, "All apps", new GridIcon(), accent));
         placeTiles();
+        if (layoutChanged) selected = homeIndex();
         if (selected >= tiles.size()) selected = tiles.size() - 1;
         for (int i = 0; i < tiles.size(); i++) tiles.get(i).setSelectedTile(i == selected, false);
         row.post(new Runnable() {
@@ -291,33 +296,144 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
             @Override
             public boolean onLongClick(View v) {
                 select(index, true);
-                showTileMenu(index);
+                // Hold, then drag to move; hold and let go without moving for the menu.
+                startDrag(index);
                 return true;
+            }
+        });
+        t.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                if (dragIndex != index) {
+                    if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                        downRawX = e.getRawX();
+                        downRawY = e.getRawY();
+                    }
+                    return false; // normal tap / long press handling
+                }
+                return onDrag(e);
             }
         });
     }
 
+    // ---- Drag to reorder on the home screen ----
+
+    private int dragIndex = -1, dropSlot = -1;
+    private float downRawX, downRawY;
+    private boolean dragMoved;
+    private int[] containerAtDown = new int[2];
+
+    private ViewGroup tileContainer() {
+        return arcMode ? arcView : row;
+    }
+
+    private void startDrag(int index) {
+        if (tiles.get(index).entry == null) { // All apps stays at the end; just show its menu
+            showTileMenu(index);
+            return;
+        }
+        dragIndex = index;
+        dropSlot = slotOf[index];
+        dragMoved = false;
+        tileContainer().getLocationOnScreen(containerAtDown);
+        TileView t = tiles.get(index);
+        t.setPressed(false);
+        t.getParent().requestDisallowInterceptTouchEvent(true);
+        t.animate().scaleX(1.12f).scaleY(1.12f).setDuration(120).start();
+        t.setElevation(Ui.px(this, 16));
+        t.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+    }
+
+    private boolean onDrag(MotionEvent e) {
+        TileView t = tiles.get(dragIndex);
+        ViewGroup box = tileContainer();
+        int n = tiles.size();
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_MOVE: {
+                float fx = e.getRawX(), fy = e.getRawY();
+                if (Math.abs(fx - downRawX) > Ui.px(this, 16) || Math.abs(fy - downRawY) > Ui.px(this, 16)) dragMoved = true;
+                if (!dragMoved) return true;
+                // Row: scroll when the finger nears either edge.
+                if (!arcMode) {
+                    int edge = Ui.px(this, 90);
+                    if (fx < edge) scroller.scrollBy(-Ui.px(this, 18), 0);
+                    else if (fx > scroller.getWidth() - edge) scroller.scrollBy(Ui.px(this, 18), 0);
+                }
+                int[] now = new int[2];
+                box.getLocationOnScreen(now);
+                t.setTranslationX(fx - downRawX - (now[0] - containerAtDown[0]));
+                t.setTranslationY(fy - downRawY - (now[1] - containerAtDown[1]));
+                // Nearest slot to the finger (All apps' slot 0 is off limits).
+                int best = slotOf[dragIndex];
+                float bestD = Float.MAX_VALUE;
+                for (int s = 1; s < n; s++) {
+                    View o = tiles.get(atSlot[s]);
+                    float cx = now[0] + o.getLeft() + o.getWidth() / 2f;
+                    float cy = now[1] + o.getTop() + o.getHeight() / 2f;
+                    float d = (cx - fx) * (cx - fx) + (cy - fy) * (cy - fy) * 0.25f;
+                    if (d < bestD) { bestD = d; best = s; }
+                }
+                if (best != dropSlot) {
+                    dropSlot = best;
+                    int from = slotOf[dragIndex];
+                    // Slide the tiles between the old and new place over by one.
+                    for (int s = 1; s < n; s++) {
+                        if (s == from) continue;
+                        int shown = s;
+                        if (from < s && s <= best) shown = s - 1;
+                        else if (best <= s && s < from) shown = s + 1;
+                        View o = tiles.get(atSlot[s]), target = tiles.get(atSlot[shown]);
+                        o.animate().translationX(target.getLeft() - o.getLeft())
+                                .translationY(target.getTop() - o.getTop()).setDuration(140).start();
+                    }
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                int index = dragIndex;
+                dragIndex = -1;
+                for (TileView o : tiles) {
+                    o.animate().cancel();
+                    o.setTranslationX(0);
+                    o.setTranslationY(0);
+                }
+                t.setScaleX(1f);
+                t.setScaleY(1f);
+                t.setElevation(0);
+                if (!dragMoved) {
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP) showTileMenu(index);
+                    return true;
+                }
+                int from = slotOf[index], to = dropSlot;
+                if (e.getActionMasked() == MotionEvent.ACTION_UP && to >= 1 && to != from) {
+                    List<String> keys = currentKeys();
+                    String key = keys.remove(index);
+                    int newIndex = n - 1 - to; // slot -> shortcut position (row runs right to left)
+                    keys.add(newIndex, key);
+                    Prefs.setShortcuts(this, keys);
+                    selected = newIndex;
+                    rebuild(true);
+                }
+                return true;
+            }
+        }
+        return true;
+    }
+
     /**
-     * Puts the tiles on screen. Row: shortcut 1 on the right, nearest the driver, running right to left
-     * with All apps at the left end. Arc: shortcut 1 in the centre, the rest alternating right then
-     * left outwards (see Prefs.arcPosition), All apps at the far left end.
+     * Puts the tiles on screen, in the same order for both layouts: shortcut 1 on the right, nearest
+     * the driver, running right to left, with All apps at the left end. The arc is symmetrical and the
+     * highlight starts on its middle tile.
      */
     private void placeTiles() {
         int n = tiles.size();
         slotOf = new int[n];
         atSlot = new int[n];
         for (int i = 0; i < n; i++) {
-            int slot;
-            if (!arcMode) slot = n - 1 - i;
-            else if (i == n - 1) slot = 0; // All apps
-            else {
-                int c = n / 2;
-                slot = i % 2 == 1 ? c + (i + 1) / 2 : c - i / 2;
-            }
-            slotOf[i] = slot;
-            atSlot[slot] = i;
+            slotOf[i] = n - 1 - i;
+            atSlot[n - 1 - i] = i;
         }
-        if (arcMode) arcView.setCentre(n > 1 ? slotOf[0] : 0);
         int m = Ui.px(this, 4);
         for (int s = 0; s < n; s++) {
             TileView t = tiles.get(atSlot[s]);
@@ -330,6 +446,13 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
                 row.addView(t, lp);
             }
         }
+    }
+
+    /** Where the highlight starts and where Home returns: shortcut 1 on the row, the middle tile on the arc. */
+    private int homeIndex() {
+        if (!arcMode || tiles.isEmpty()) return 0;
+        int n = tiles.size();
+        return atSlot[n / 2];
     }
 
     /** Knob step: +1 moves the highlight one place right on screen (clockwise), -1 left. */
@@ -384,11 +507,11 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
             actions.add(new Runnable() { public void run() { open(t); } });
             // The row runs right to left, so moving left means later in the list.
             if (index < appCount - 1) {
-                labels.add(arcMode ? "Move further out" : "Move left");
+                labels.add("Move left");
                 actions.add(new Runnable() { public void run() { move(key, +1); } });
             }
             if (index > 0) {
-                labels.add(arcMode ? "Move towards centre" : "Move right");
+                labels.add("Move right");
                 actions.add(new Runnable() { public void run() { move(key, -1); } });
             }
             labels.add("Rename");
@@ -465,7 +588,7 @@ public class HomeActivity extends Activity implements SyuKeys.Target {
                 if (down) move(1);
                 return true;
             case Knob.FIRST:
-                if (down) select(0, true);
+                if (down) select(homeIndex(), true);
                 return true;
             case Knob.MENU:
                 if (!down) {

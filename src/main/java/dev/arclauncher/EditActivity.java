@@ -193,8 +193,7 @@ public class EditActivity extends Activity implements SyuKeys.Target {
     private void renderList() {
         boolean arc = Prefs.arc(this);
         layoutBtn.setText(arc ? "Home layout: arc" : "Home layout: row");
-        sub.setText(arc ? "On the arc, 1 is in the centre and the rest alternate right, left, outwards. All apps is at the far left. Drag \u2261 to reorder."
-                : "1 is the rightmost icon on the home screen. Drag \u2261 to reorder.");
+        sub.setText("1 is the rightmost icon on the home screen. Drag \u2261 here, or hold and drag an icon on the home screen, to reorder.");
         list.removeAllViews();
         Map<String, AppEntry> apps = Apps.byKey(this);
         List<String> live = new ArrayList<>();
@@ -230,16 +229,9 @@ public class EditActivity extends Activity implements SyuKeys.Target {
         });
         r.addView(handle, new LinearLayout.LayoutParams(Ui.px(this, 56), Ui.px(this, 64)));
 
-        boolean arc = Prefs.arc(this);
-        if (!arc) {
-            TextView num = Ui.text(this, String.valueOf(i + 1), 24, Ui.TEXT_DIM, true);
-            num.setGravity(Gravity.CENTER);
-            r.addView(num, new LinearLayout.LayoutParams(Ui.px(this, 40), -2));
-        } else {
-            TextView pos = Ui.text(this, Prefs.arcPosition(i), 20, accent, false);
-            pos.setGravity(Gravity.CENTER);
-            r.addView(pos, new LinearLayout.LayoutParams(Ui.px(this, 96), -2));
-        }
+        TextView num = Ui.text(this, String.valueOf(i + 1), 24, Ui.TEXT_DIM, true);
+        num.setGravity(Gravity.CENTER);
+        r.addView(num, new LinearLayout.LayoutParams(Ui.px(this, 40), -2));
 
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(e.icon(getPackageManager()));

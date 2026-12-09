@@ -85,12 +85,4 @@ final class Prefs {
         sp(c).edit().putBoolean("arc_layout", on).apply();
     }
 
-    /**
-     * Where shortcut i (0-based) sits on the arc: 0 is the centre, then the rest alternate right, left,
-     * right, left outwards. "All apps" always takes the far left end.
-     */
-    static String arcPosition(int i) {
-        if (i == 0) return "Centre";
-        return (i % 2 == 1 ? "Right " + ((i + 1) / 2) : "Left " + (i / 2));
-    }
 }
