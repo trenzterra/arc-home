@@ -4,8 +4,8 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TOOLS="${TOOLS:-$HOME/arc-tools}"
-VERSION_CODE="${VERSION_CODE:-32}"
-VERSION_NAME="${VERSION_NAME:-0.22.1}"
+VERSION_CODE="${VERSION_CODE:-33}"
+VERSION_NAME="${VERSION_NAME:-1.0}"
 OUT="${OUT:-$HERE/out}"
 KEYSTORE="${KEYSTORE:-$HERE/signing/arc-home.p12}"
 KEYPASS="${KEYPASS:-arc-home}"

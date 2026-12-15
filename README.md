@@ -55,7 +55,7 @@ settings for the right Mazda decoder and car model).
 Keep `signing/arc-home.p12` so later versions install over the old one. Bump `VERSION_CODE` for each release.
 
 ## Releases
-Pushing a version tag (e.g. `v0.22.1`, matching `VERSION_NAME` in build.sh) runs `.github/workflows/release.yml`, which builds the APK with the release key from the repo secrets `ARC_HOME_KEYSTORE_B64` and `ARC_HOME_KEYSTORE_PASSWORD` and publishes it as a GitHub release.
+Pushing a version tag (e.g. `v1.0`, matching `VERSION_NAME` in build.sh) runs `.github/workflows/release.yml`, which builds the APK with the release key from the repo secrets `ARC_HOME_KEYSTORE_B64` and `ARC_HOME_KEYSTORE_PASSWORD` and publishes it as a GitHub release.
 
 ## Signing key
 The release keystore (`signing/arc-home.p12`) isn't in this repository. Builds signed with a different key
