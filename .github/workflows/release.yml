@@ -1,0 +1,65 @@
+# Builds Arc Home and publishes a GitHub release when a version tag (e.g. v0.22.1) is pushed.
+# The APK is signed with the release key from the repository secrets:
+#   ARC_HOME_KEYSTORE_B64       base64 of signing/arc-home.p12
+#   ARC_HOME_KEYSTORE_PASSWORD  its password
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Fetch build tools (pinned by checksum)
+        run: |
+          mkdir -p "$HOME/arc-tools" && cd "$HOME/arc-tools"
+          curl -fsSL -o android.jar https://raw.githubusercontent.com/Sable/android-platforms/master/android-33/android.jar
+          curl -fsSL -o dalvik-dx-16.0.1.jar https://repo1.maven.org/maven2/com/jakewharton/android/repackaged/dalvik-dx/16.0.1/dalvik-dx-16.0.1.jar
+          curl -fsSL -o apksig-2.3.0.jar https://repo1.maven.org/maven2/com/android/tools/build/apksig/2.3.0/apksig-2.3.0.jar
+          sha256sum -c - <<'SUMS'
+          4fade8d5e04130bd8ccd74d5fec6c86b01ad75c3ee877ccc5d660255c4c78646  android.jar
+          1e4b645628e3bdb097b5331d669e177ef235a551582a8c646dbe36865e541907  dalvik-dx-16.0.1.jar
+          9637078c0016244e4be0941836295365a7e2e5b164c59cb7885783c40460bfee  apksig-2.3.0.jar
+          SUMS
+
+      - name: Restore the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ARC_HOME_KEYSTORE_B64 }}
+        run: |
+          # Never let build.sh make a new key: an APK signed with another key won't install over the car's copy.
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Secret ARC_HOME_KEYSTORE_B64 is missing"; exit 1; fi
+          mkdir -p signing
+          echo "$KEYSTORE_B64" | base64 -d > signing/arc-home.p12
+
+      - name: Build
+        env:
+          KEYPASS: ${{ secrets.ARC_HOME_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYPASS" ]; then echo "::error::Secret ARC_HOME_KEYSTORE_PASSWORD is missing"; exit 1; fi
+          VERSION=$(sed -n 's/^VERSION_NAME="\${VERSION_NAME:-\(.*\)}"$/\1/p' build.sh)
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "v$VERSION" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} doesn't match build.sh version $VERSION"; exit 1
+          fi
+          ./build.sh
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "out/arc-home-$VERSION.apk" \
+            --title "Arc Home $VERSION" \
+            --notes "Install arc-home-$VERSION.apk on the head unit. Use SAI or adb so Android doesn't restrict the accessibility service. Signed with the Arc Home release key, so it installs over earlier versions."
